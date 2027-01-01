@@ -130,7 +130,7 @@ python -m repo_doctor .
 
 ## 贡献
 
-欢迎提 issue 或 pull request，详细约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。先在 issue 里说明想修的问题或想加的检查项，再附上对应测试。提交前请确保 `python -m unittest discover -s tests -v` 和 `python -m repo_doctor .` 都通过。
+欢迎提 issue 或 pull request，详细约定见 [CONTRIBUTING.md](CONTRIBUTING.md)；安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。先在 issue 里说明想修的问题或想加的检查项，再附上对应测试。提交前请确保 `python -m unittest discover -s tests -v` 和 `python -m repo_doctor .` 都通过。
 
 ## 许可证
 
