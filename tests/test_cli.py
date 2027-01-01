@@ -228,6 +228,32 @@ class CliTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 0)
         self.assertIn("repo-doctor", stdout.getvalue())
 
+    def test_init_writes_default_config(self):
+        code, out, _ = self.run_cli([str(self.root), "--init"])
+        self.assertEqual(code, 0)
+        config = self.root / ".repo-doctor.json"
+        self.assertTrue(config.is_file())
+        data = json.loads(config.read_text(encoding="utf-8"))
+        self.assertEqual(data, {"ignore": [], "disable": [], "max_file_mb": 1.0, "fail_on": "error"})
+
+    def test_init_existing_config_returns_2(self):
+        self.make_healthy()
+        write(self.root, ".repo-doctor.json", "{}")
+        code, _, err = self.run_cli([str(self.root), "--init"])
+        self.assertEqual(code, 2)
+        self.assertIn("already exists", err)
+
+    def test_init_missing_directory_returns_2(self):
+        code, _, err = self.run_cli([str(self.root / "nope"), "--init"])
+        self.assertEqual(code, 2)
+        self.assertIn("not a directory", err)
+
+    def test_init_config_is_usable(self):
+        self.run_cli([str(self.root), "--init"])
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 1)
+        self.assertNotIn("repo-doctor:", err)
+
     def test_disable_check_flag(self):
         self.make_healthy()
         write(self.root, "notes.md", "token: " + "ghp_" + "a" * 36 + "\n")

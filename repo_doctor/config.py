@@ -12,6 +12,14 @@ CONFIG_NAME = ".repo-doctor.json"
 CHECK_NAMES = tuple(CHECK_DESCRIPTIONS)
 FAIL_ON_VALUES = ("error", "warning", "info")
 ALLOWED_KEYS = {"ignore", "disable", "max_file_mb", "fail_on"}
+DEFAULT_CONFIG_TEXT = (
+    "{\n"
+    '  "ignore": [],\n'
+    '  "disable": [],\n'
+    '  "max_file_mb": 1.0,\n'
+    '  "fail_on": "error"\n'
+    "}\n"
+)
 
 
 class ConfigError(ValueError):

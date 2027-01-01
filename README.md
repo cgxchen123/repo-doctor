@@ -28,7 +28,7 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--exit-zero] [--version]
+repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--init] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
@@ -42,6 +42,7 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--ma
 | `--disable` | 关闭指定检查项（可重复），与配置文件的 `disable` 合并；未知检查名报错并返回 2 |
 | `--fail-on` | 最低失败级别：`error`、`warning` 或 `info`，默认取配置文件或 `error`；达到该级别即返回退出码 1 |
 | `--list-checks` | 列出全部检查项及说明后退出 |
+| `--init` | 在目标目录写入默认 `.repo-doctor.json` 模板后退出；目录不存在或配置已存在时报错并返回 2 |
 | `--exit-zero` | 始终返回退出码 0，优先级高于 `--fail-on` |
 | `--version` | 打印版本号 |
 
@@ -68,6 +69,8 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--ma
 | `fail_on` | 最低失败级别，可选 `error`、`warning`、`info`；CLI 的 `--fail-on` 优先于该值 |
 
 配置文件不合法（JSON 语法错误、未知字段、未知检查名、非正数阈值或未知 `fail_on` 值）时，命令打印原因并以退出码 2 结束。
+
+也可以运行 `repo-doctor --init` 在目标目录生成默认模板，再按需修改。
 
 ### 批量检查多个仓库
 

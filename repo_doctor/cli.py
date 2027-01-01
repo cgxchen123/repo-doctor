@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import __version__
 from .checks import CHECK_DESCRIPTIONS, SEVERITY_RANK, format_github, format_markdown, format_report, format_sarif, run_all, summarize
-from .config import ConfigError, resolve_config
+from .config import CONFIG_NAME, DEFAULT_CONFIG_TEXT, ConfigError, resolve_config
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -51,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="lowest severity that makes the command exit with status 1 (default: config value or error)",
     )
     parser.add_argument("--list-checks", action="store_true", help="list available checks and exit")
+    parser.add_argument("--init", action="store_true", help="write a default .repo-doctor.json in the target directory and exit")
     parser.add_argument("--exit-zero", action="store_true", help="always exit with status 0 even when errors are found")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
@@ -70,6 +71,18 @@ def main(argv=None) -> int:
     if args.list_checks:
         for name, description in CHECK_DESCRIPTIONS.items():
             print(f"{name}: {description}")
+        return 0
+    if args.init:
+        target_dir = Path(args.paths[0] if args.paths else ".").resolve()
+        if not target_dir.is_dir():
+            print(f"repo-doctor: not a directory: {target_dir}", file=sys.stderr)
+            return 2
+        target = target_dir / CONFIG_NAME
+        if target.exists():
+            print(f"repo-doctor: config already exists: {target}", file=sys.stderr)
+            return 2
+        target.write_text(DEFAULT_CONFIG_TEXT, encoding="utf-8")
+        print(f"repo-doctor: wrote {target}")
         return 0
     paths = args.paths or ["."]
     if len(paths) > 1 and args.config:

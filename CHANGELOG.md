@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.14.0] - 2027-01-01
+
+### 新增
+
+- `--init`：在目标目录（默认当前目录）写入默认 `.repo-doctor.json` 模板（`ignore` / `disable` / `max_file_mb` / `fail_on`）后退出；目录不存在或配置已存在时报错并返回 2
+- `config.DEFAULT_CONFIG_TEXT` 默认配置模板
+
 ## [0.13.0] - 2027-01-01
 
 ### 新增

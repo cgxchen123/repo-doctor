@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.14.0（已完成）
+
+- [x] `--init` 在目标目录写入默认 `.repo-doctor.json` 模板；已存在或目录不存在时返回 2
+- [x] `config.DEFAULT_CONFIG_TEXT` 默认配置模板
+
 ## 0.13.0（已完成）
 
 - [x] `.repo-doctor.json` 新增 `fail_on` 字段（`error` / `warning` / `info`），CLI `--fail-on` 优先于配置
