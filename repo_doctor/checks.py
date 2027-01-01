@@ -82,6 +82,7 @@ SARIF_LEVELS = {"error": "error", "warning": "warning", "info": "note"}
 
 CHECK_DESCRIPTIONS = {
     "required-files": "README, LICENSE, .gitignore, CI configuration and CONTRIBUTING presence",
+    "license-content": "license file content: empty or unrecognized license statement",
     "community-files": "security policy, issue templates and dependabot configuration presence",
     "readme-sections": "README sections: quick start, usage, license, contributing",
     "local-links": "broken local Markdown links (inline links and reference definitions)",
@@ -93,6 +94,19 @@ CHECK_DESCRIPTIONS = {
 }
 
 CONFLICT_MARKERS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
+LICENSE_KEYWORDS = (
+    "mit license",
+    "apache license",
+    "gnu general public license",
+    "gnu lesser general public license",
+    "gnu affero general public license",
+    "bsd",
+    "mozilla public license",
+    "isc license",
+    "the unlicense",
+    "creative commons",
+    "all rights reserved",
+)
 COUNT_MARKER_RE = re.compile(r"<!--\s*repo-doctor:count\s+(\d+)\s+((?:\"[^\"]+\"\s*)+)-->")
 COUNT_GLOB_RE = re.compile(r"\"([^\"]+)\"")
 
@@ -234,6 +248,22 @@ def check_required_files(root: Path) -> list[Finding]:
     if not any((root / name).is_file() for name in CONTRIBUTING_NAMES):
         findings.append(Finding("required-files", "info", ".", "missing CONTRIBUTING guide"))
     return findings
+
+
+def check_license_content(root: Path) -> list[Finding]:
+    name = _first_existing(root, LICENSE_NAMES)
+    if name is None:
+        return []
+    try:
+        text = (root / name).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return []
+    lowered = text.lower()
+    if not lowered.strip():
+        return [Finding("license-content", "warning", name, "license file is empty")]
+    if not any(keyword in lowered for keyword in LICENSE_KEYWORDS):
+        return [Finding("license-content", "warning", name, "license file has no recognizable license statement")]
+    return []
 
 
 def check_community_files(root: Path) -> list[Finding]:
@@ -457,6 +487,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
     disabled = set(disabled)
     if "required-files" not in disabled:
         findings.extend(check_required_files(root))
+    if "license-content" not in disabled:
+        findings.extend(check_license_content(root))
     if "community-files" not in disabled:
         findings.extend(check_community_files(root))
     if "readme-sections" not in disabled:

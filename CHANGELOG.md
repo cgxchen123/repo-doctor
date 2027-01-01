@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.27.0] - 2027-01-01
+
+### 新增
+
+- 新增 `license-content` 检查：LICENSE 文件为空，或内容不含可识别许可证声明（MIT、Apache、GPL / LGPL / AGPL、BSD、MPL、ISC、Unlicense、Creative Commons、All rights reserved 等）时报告 warning；缺 LICENSE 仍由 `required-files` 报 error
+- `tests/test_checks.py` 新增 5 项检查测试（187 → 192）
+
 ## [0.26.0] - 2027-01-01
 
 ### 新增

@@ -3,7 +3,7 @@
 一个零依赖的仓库健康检查 CLI：用一条命令扫出 README 缺章节、缺 LICENSE、社区文件缺失、Markdown 本地链接失效、疑似密钥泄露、合并冲突残留、文档数字过期、工作流未声明 permissions 和超大文件。
 
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
-- 9 类检查：必需文件、社区文件、README 章节、本地链接、密钥模式、合并冲突、文档数字、工作流权限、大文件
+- 10 类检查：必需文件、许可证内容、社区文件、README 章节、本地链接、密钥模式、合并冲突、文档数字、工作流权限、大文件
 - 输出文本、`--json` 或 `--format markdown` / `github` / `sarif` / `junit` / `html` 报告，可直接接进 CI 当门禁
 - 支持 `.repo-doctor.json` 或 `pyproject.toml` 的 `[tool.repo-doctor]` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist` 等目录
@@ -68,7 +68,7 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit|
 | 字段 | 说明 |
 | --- | --- |
 | `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
-| `disable` | 要关闭的检查项列表，可选 `required-files`、`community-files`、`readme-sections`、`local-links`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`large-files`；命令行的 `--disable` 会与该列表合并 |
+| `disable` | 要关闭的检查项列表，可选 `required-files`、`license-content`、`community-files`、`readme-sections`、`local-links`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`large-files`；命令行的 `--disable` 会与该列表合并 |
 | `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
 | `fail_on` | 最低失败级别，可选 `error`、`warning`、`info`；CLI 的 `--fail-on` 优先于该值 |
 | `baseline` | 基线文件路径（相对仓库根目录），等价于命令行的 `--baseline`；CLI 的 `--baseline` 优先于该值；多路径时每个仓库读取各自的配置；文件不存在或格式错误返回 2 |
@@ -140,7 +140,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install repo-doctor
-        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.26.0.tar.gz
+        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.27.0.tar.gz
       - name: Repository health
         run: repo-doctor . --format github
 ```
@@ -192,6 +192,7 @@ repo-doctor . --format html --output repo-doctor-report.html
 | 检查 | 级别 | 说明 |
 | --- | --- | --- |
 | `required-files` | error / warning / info | 缺 README、LICENSE 报 error；缺 `.gitignore`、CI 配置报 warning；缺 CONTRIBUTING 报 info |
+| `license-content` | warning | LICENSE 文件为空，或内容不含可识别的许可证声明（MIT、Apache、GPL / LGPL / AGPL、BSD、MPL、ISC、Unlicense、Creative Commons、All rights reserved 等）时报告；缺 LICENSE 仍由 `required-files` 报 error |
 | `community-files` | info | 缺 `SECURITY.md`（`docs/SECURITY.md` 也算）、`.github/ISSUE_TEMPLATE/` 不存在或为空、缺 `.github/dependabot.yml`（`.yaml` 也算）时各报一条 info |
 | `readme-sections` | warning | README 缺少「快速开始 / 用法 / 贡献 / 许可证」对应章节（中英文标题均可识别，围栏代码块里的标题不算） |
 | `local-links` | error | Markdown 里指向本地文件的链接找不到目标，报告精确到行号；扫描 `.md` 与 `.markdown` 文件，支持行内链接、引用式定义（`[label]: path`）与 HTML 标签里的 `href` / `src`（`a`、`img`、`source`、`video`、`audio`、`iframe`，单双引号均可）；`http(s)`、`mailto`、`tel`、`data`、`javascript`、`//` 与 `#锚点` 会跳过，围栏代码块与行内代码里的内容不算 |
@@ -251,7 +252,7 @@ $ python -m repo_doctor . --format markdown
 
 ```text
 repo_doctor/
-  checks.py     # 九类检查、Finding 数据结构、汇总与报告格式化
+  checks.py     # 十类检查、Finding 数据结构、汇总与报告格式化
   config.py     # .repo-doctor.json 与 pyproject.toml 配置加载与校验
   cli.py        # argparse 命令行入口
   __main__.py   # python -m repo_doctor 入口

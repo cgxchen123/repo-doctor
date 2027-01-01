@@ -7,6 +7,7 @@ from xml.etree import ElementTree
 from repo_doctor.checks import (
     Finding,
     check_large_files,
+    check_license_content,
     check_local_links,
     check_community_files,
     check_merge_conflicts,
@@ -150,6 +151,34 @@ class RequiredFilesTests(RepoFixture):
         (self.root / "CONTRIBUTING.md").unlink()
         findings = check_required_files(self.root)
         self.assertTrue(any(f.severity == "info" and "CONTRIBUTING" in f.message for f in findings))
+
+
+class LicenseContentTests(RepoFixture):
+    def test_mit_license_passes(self):
+        write(self.root, "LICENSE", "MIT License\n\nCopyright (c) 2027 demo\n")
+        self.assertEqual(check_license_content(self.root), [])
+
+    def test_all_rights_reserved_passes(self):
+        write(self.root, "LICENSE", "Copyright (c) 2027 demo\n\nAll rights reserved.\n")
+        self.assertEqual(check_license_content(self.root), [])
+
+    def test_empty_license_reported(self):
+        write(self.root, "LICENSE", "  \n")
+        findings = check_license_content(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, "LICENSE")
+        self.assertIn("empty", findings[0].message)
+
+    def test_unrecognized_license_reported(self):
+        write(self.root, "LICENSE", "TODO: choose a license\n")
+        findings = check_license_content(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertIn("no recognizable license", findings[0].message)
+
+    def test_missing_license_ignored(self):
+        self.assertEqual(check_license_content(self.root), [])
 
 
 class ReadmeSectionTests(RepoFixture):

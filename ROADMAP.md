@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.27.0（已完成）
+
+- [x] 新增 `license-content` 检查：LICENSE 文件为空或不含可识别许可证声明时报 warning，缺 LICENSE 仍由 `required-files` 报 error
+- [x] 新增 5 项检查测试（187 → 192），8 个本地仓库扫描保持 0 findings
+
 ## 0.26.0（已完成）
 
 - [x] 新增 `--format html` 单文件 HTML 报告（内联 CSS、severity 着色、summary 与 findings 表格、`html.escape` 转义、多路径分区块）
