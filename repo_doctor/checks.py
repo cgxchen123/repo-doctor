@@ -54,9 +54,11 @@ CONTRIBUTING_NAMES = ("CONTRIBUTING.md", "CONTRIBUTING.rst", "docs/CONTRIBUTING.
 
 SECRET_PATTERNS = (
     ("aws-access-key", re.compile(r"AKIA[0-9A-Z]{16}")),
-    ("github-token", re.compile(r"ghp_[A-Za-z0-9]{36}")),
+    ("github-token", re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}")),
     ("github-fine-grained-token", re.compile(r"github_pat_[A-Za-z0-9_]{20,}")),
+    ("npm-token", re.compile(r"npm_[A-Za-z0-9]{36}")),
     ("slack-token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}")),
+    ("slack-webhook", re.compile(r"https://hooks\.slack\.com/services/T[A-Z0-9]{8,}/B[A-Z0-9]{8,}/[A-Za-z0-9]{20,}")),
     ("private-key-block", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----")),
 )
 
@@ -76,7 +78,7 @@ CHECK_DESCRIPTIONS = {
     "required-files": "README, LICENSE, .gitignore, CI configuration and CONTRIBUTING presence",
     "readme-sections": "README sections: quick start, usage, license, contributing",
     "local-links": "broken local Markdown links (inline links and reference definitions)",
-    "secrets": "possible AWS access keys, GitHub/Slack tokens and private key blocks",
+    "secrets": "possible AWS keys, GitHub/npm/Slack tokens, Slack webhooks and private key blocks",
     "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
     "stale-counts": "documented file counts that no longer match the glob they describe",
     "large-files": "files larger than the configured size limit",

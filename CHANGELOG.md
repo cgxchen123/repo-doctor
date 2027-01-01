@@ -2,6 +2,12 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.16.0] - 2027-01-01
+
+### 变更
+
+- `secrets` 检查扩展模式：GitHub Token 覆盖 `ghp_` / `gho_` / `ghu_` / `ghs_` / `ghr_`（personal、OAuth、user、server、refresh token）；新增 npm Token（`npm_`）与 Slack Webhook URL（`https://hooks.slack.com/services/...`）检测
+
 ## [0.15.0] - 2027-01-01
 
 ### 新增

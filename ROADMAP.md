@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.16.0（已完成）
+
+- [x] `secrets` 的 GitHub Token 模式从 `ghp_` 扩展到 `gho_` / `ghu_` / `ghs_` / `ghr_`
+- [x] 新增 npm Token（`npm_`）与 Slack Webhook URL 检测
+
 ## 0.15.0（已完成）
 
 - [x] `--output PATH` 把报告写入文件而不是标准输出（所有输出格式通用）

@@ -123,7 +123,7 @@ error / warning / info 分别映射为 SARIF 的 `error` / `warning` / `note` �
 | `required-files` | error / warning / info | 缺 README、LICENSE 报 error；缺 `.gitignore`、CI 配置报 warning；缺 CONTRIBUTING 报 info |
 | `readme-sections` | warning | README 缺少「快速开始 / 用法 / 贡献 / 许可证」对应章节（中英文标题均可识别，围栏代码块里的标题不算） |
 | `local-links` | error | Markdown 里指向本地文件的链接找不到目标，报告精确到行号；扫描 `.md` 与 `.markdown` 文件，支持行内链接、引用式定义（`[label]: path`）与 HTML 标签里的 `href` / `src`（`a`、`img`、`source`、`video`、`audio`、`iframe`，单双引号均可）；`http(s)`、`mailto`、`tel`、`data`、`javascript`、`//` 与 `#锚点` 会跳过，围栏代码块与行内代码里的内容不算 |
-| `secrets` | error | 文本文件中出现疑似 AWS Access Key、GitHub Token、Slack Token 或私钥块开头 |
+| `secrets` | error | 文本文件中出现疑似 AWS Access Key、GitHub Token（`ghp_` / `gho_` / `ghu_` / `ghs_` / `ghr_` / `github_pat_`）、npm Token（`npm_`）、Slack Token（`xoxb-` 等）或 Slack Webhook URL、私钥块开头 |
 | `merge-conflicts` | error | 文本文件行首出现 Git 合并冲突标记（`<<<<<<< `、`||||||| `、`>>>>>>> `）时报告，精确到行号；`=======` 分隔行与行内文字不报，二进制文件跳过 |
 | `stale-counts` | error | Markdown 中的 `<!-- repo-doctor:count N "glob" -->` 标记与 glob 实际匹配的文件数不一致时报告，精确到行号；支持多个 glob（并集去重）与 `**` 递归，代码块里的标记不算 |
 | `large-files` | warning | 单个文件超过 `--max-file-mb` 阈值 |

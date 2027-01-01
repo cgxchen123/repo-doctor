@@ -256,6 +256,30 @@ class SecretTests(RepoFixture):
         findings = check_secrets(self.root)
         self.assertTrue(any("github-token" in f.message for f in findings))
 
+    def test_github_oauth_and_user_tokens_detected(self):
+        write(
+            self.root,
+            "notes.md",
+            "token: " + "gho_" + "b" * 30 + "\n" + "token: " + "ghu_" + "c" * 30 + "\n",
+        )
+        findings = check_secrets(self.root)
+        self.assertEqual(len(findings), 2)
+        self.assertTrue(all("github-token" in f.message for f in findings))
+
+    def test_npm_token_detected(self):
+        write(self.root, "notes.md", "token: " + "npm_" + "d" * 36 + "\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("npm-token" in f.message for f in findings))
+
+    def test_slack_webhook_detected(self):
+        write(
+            self.root,
+            "notes.txt",
+            "url: " + "https://hooks.slack.com/" + "services/T00000000/B00000000/" + "e" * 24 + "\n",
+        )
+        findings = check_secrets(self.root)
+        self.assertTrue(any("slack-webhook" in f.message for f in findings))
+
     def test_private_key_block_detected(self):
         write(self.root, "key.txt", "-----BEGIN RSA " + "PRIVATE KEY-----\n")
         findings = check_secrets(self.root)
