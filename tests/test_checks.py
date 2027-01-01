@@ -195,6 +195,49 @@ class LocalLinkTests(RepoFixture):
         write(self.root, "README.md", "```\n[g]: missing.md\n```\n")
         self.assertEqual(check_local_links(self.root), [])
 
+    def test_html_img_missing_local_file_reported(self):
+        write(self.root, "README.md", 'intro\n<img src="images/missing.png" alt="logo">\n')
+        findings = check_local_links(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].line, 2)
+        self.assertIn("images/missing.png", findings[0].message)
+
+    def test_html_link_existing_local_file_ok(self):
+        write(self.root, "docs/guide.md", "# guide\n")
+        write(self.root, "README.md", '<a href="docs/guide.md">guide</a>\n')
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_html_single_quoted_src_reported(self):
+        write(self.root, "README.md", "<img src='images/gone.png'>\n")
+        findings = check_local_links(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("images/gone.png", findings[0].message)
+
+    def test_html_external_and_data_uris_ignored(self):
+        write(
+            self.root,
+            "README.md",
+            '<a href="https://example.com">site</a>\n'
+            '<img src="data:image/png;base64,AAAA">\n'
+            '<img src="//cdn.example.com/logo.png">\n',
+        )
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_markdown_extension_files_are_scanned(self):
+        write(self.root, "notes.markdown", "[bad](missing.md)\n")
+        findings = check_local_links(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].path, "notes.markdown")
+        self.assertIn("missing.md", findings[0].message)
+
+    def test_markdown_data_uri_and_protocol_relative_links_ignored(self):
+        write(self.root, "README.md", "![x](data:image/png;base64,AAAA) [p](//example.com/page)\n")
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_html_link_inside_inline_code_ignored(self):
+        write(self.root, "README.md", 'use `<img src="missing.png">` here\n')
+        self.assertEqual(check_local_links(self.root), [])
+
 
 class SecretTests(RepoFixture):
     def test_aws_access_key_detected(self):

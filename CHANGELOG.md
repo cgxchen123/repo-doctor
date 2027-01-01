@@ -2,6 +2,17 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.9.0] - 2027-01-01
+
+### 新增
+
+- `local-links` 检查支持 `.markdown` 扩展名文件
+- `local-links` 检查支持 HTML 标签里的本地链接：`<a href>`、`<img src>`、`<source>`、`<video>`、`<audio>`、`<iframe>`（单双引号均可），行内代码里的标签不参与检查
+
+### 修复
+
+- `_local_target` 跳过 `tel:`、`data:`、`javascript:` 与协议相对链接（`//`），避免把 data URI 与外部资源误报为断链
+
 ## [0.8.0] - 2027-01-01
 
 ### 新增

@@ -77,6 +77,10 @@ CHECK_DESCRIPTIONS = {
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 LINK_DEF_RE = re.compile(r"^\s{0,3}\[([^\]]+)\]:\s*(\S+)")
+HTML_LINK_RE = re.compile(
+    r"<(?:a|img|source|video|audio|iframe)\b[^>]*?\b(?:href|src)\s*=\s*[\"']([^\"']+)[\"']",
+    re.IGNORECASE,
+)
 FENCE_RE = re.compile(r"^(```+|~~~+)")
 
 
@@ -238,7 +242,9 @@ def _local_target(raw_target: str) -> str | None:
         target = target[1 : target.index(">")]
     else:
         target = target.split()[0] if target else ""
-    if not target or target.startswith(("http://", "https://", "mailto:", "#")):
+    if not target or target.startswith(
+        ("http://", "https://", "mailto:", "tel:", "data:", "javascript:", "#", "//")
+    ):
         return None
     target = target.split("#", 1)[0]
     return target or None
@@ -247,7 +253,7 @@ def _local_target(raw_target: str) -> str | None:
 def check_local_links(root: Path, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
-        if path.suffix.lower() != ".md":
+        if path.suffix.lower() not in (".md", ".markdown"):
             continue
         try:
             text = path.read_text(encoding="utf-8")
@@ -256,6 +262,7 @@ def check_local_links(root: Path, ignore=()) -> list[Finding]:
         for lineno, raw_line in _iter_non_fence_lines(text):
             line = _strip_inline_code(raw_line)
             targets = list(LINK_RE.findall(line))
+            targets.extend(HTML_LINK_RE.findall(line))
             definition = LINK_DEF_RE.match(line)
             if definition:
                 targets.append(definition.group(2))

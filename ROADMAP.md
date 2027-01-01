@@ -1,5 +1,11 @@
 # Roadmap
 
+## 0.9.0（已完成）
+
+- [x] `local-links` 支持 `.markdown` 扩展名文件
+- [x] `local-links` 支持 HTML 标签里的 `href` / `src` 本地链接
+- [x] 跳过 `tel:`、`data:`、`javascript:` 与协议相对链接（`//`）
+
 ## 0.8.0（已完成）
 
 - [x] `--format github` 输出 GitHub Actions 工作流注解（error / warning / notice，带 `file` 与 `line`）
