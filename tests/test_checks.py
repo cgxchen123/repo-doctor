@@ -139,6 +139,34 @@ class LocalLinkTests(RepoFixture):
         write(self.root, "notes.txt", "[bad](missing.md)\n")
         self.assertEqual(check_local_links(self.root), [])
 
+    def test_links_inside_fenced_code_block_ignored(self):
+        write(self.root, "README.md", "text\n```markdown\n[x](missing.md)\n```\n")
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_links_inside_tilde_fence_ignored(self):
+        write(self.root, "README.md", "~~~\n[x](missing.md)\n~~~\n")
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_real_link_after_fence_still_reported(self):
+        write(self.root, "README.md", "```\n[x](missing.md)\n```\n[y](gone.md)\n")
+        findings = check_local_links(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("gone.md", findings[0].message)
+        self.assertEqual(findings[0].line, 4)
+
+    def test_links_inside_inline_code_ignored(self):
+        write(self.root, "README.md", "call `TOOLS[name](arguments)` or `[x](missing.md)`\n")
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_real_link_next_to_inline_code_still_reported(self):
+        write(self.root, "README.md", "`code` and [x](missing.md)\n")
+        findings = check_local_links(self.root)
+        self.assertEqual(len(findings), 1)
+
+    def test_inline_code_containing_backticks_stripped(self):
+        write(self.root, "README.md", "use ` ``` ` then `[x](missing.md)`\n")
+        self.assertEqual(check_local_links(self.root), [])
+
 
 class SecretTests(RepoFixture):
     def test_aws_access_key_detected(self):
@@ -181,6 +209,12 @@ class LargeFileTests(RepoFixture):
 
     def test_small_file_not_flagged(self):
         (self.root / "small.bin").write_bytes(b"x" * 500)
+        self.assertEqual(check_large_files(self.root, max_bytes=1000), [])
+
+    def test_build_cache_dirs_skipped(self):
+        cache = self.root / ".gradle" / "8.9"
+        cache.mkdir(parents=True)
+        (cache / "cache.bin").write_bytes(b"x" * 2000)
         self.assertEqual(check_large_files(self.root, max_bytes=1000), [])
 
 

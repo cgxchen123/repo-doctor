@@ -2,6 +2,17 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.1] - 2027-01-01
+
+### 修复
+
+- `local-links` 不再把围栏代码块（三个反引号或三个波浪线开头）和行内代码里的 `[x](path)` 示例当成真实链接，避免对技术文档大量误报
+- `large-files`、`secrets` 等目录遍历跳过 `.gradle`、`target`、`.tox`、`.eggs`、`.next`、`.cache` 等构建缓存目录
+
+### 变更
+
+- `extract_headings` 与 `local-links` 共用同一套围栏代码块识别逻辑（支持 ` ``` ` 与 `~~~`，按开围栏的字符和长度匹配闭合）
+
 ## [0.1.0] - 2027-01-01
 
 ### 新增

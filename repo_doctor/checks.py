@@ -19,6 +19,12 @@ SKIP_DIRS = {
     "build",
     ".mypy_cache",
     ".pytest_cache",
+    ".gradle",
+    "target",
+    ".tox",
+    ".eggs",
+    ".next",
+    ".cache",
 }
 TEXT_SUFFIXES = {
     ".md",
@@ -58,6 +64,58 @@ README_SECTIONS = (
 
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+FENCE_RE = re.compile(r"^(```+|~~~+)")
+
+
+def _iter_non_fence_lines(text: str):
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for lineno, line in enumerate(text.splitlines(), 1):
+        match = FENCE_RE.match(line.lstrip())
+        if not in_fence:
+            if match:
+                in_fence = True
+                fence_char = match.group(1)[0]
+                fence_len = len(match.group(1))
+                continue
+            yield lineno, line
+        elif match and match.group(1)[0] == fence_char and len(match.group(1)) >= fence_len:
+            in_fence = False
+
+
+def _strip_inline_code(line: str) -> str:
+    result = []
+    i = 0
+    n = len(line)
+    while i < n:
+        if line[i] != "`":
+            result.append(line[i])
+            i += 1
+            continue
+        j = i
+        while j < n and line[j] == "`":
+            j += 1
+        tick_len = j - i
+        k = j
+        closing_end = -1
+        while k < n:
+            if line[k] == "`":
+                m = k
+                while m < n and line[m] == "`":
+                    m += 1
+                if m - k == tick_len:
+                    closing_end = m
+                    break
+                k = m
+            else:
+                k += 1
+        if closing_end == -1:
+            result.append(line[i:j])
+            i = j
+        else:
+            i = closing_end
+    return "".join(result)
 
 
 @dataclass(frozen=True)
@@ -119,14 +177,7 @@ def check_required_files(root: Path) -> list[Finding]:
 
 def extract_headings(text: str) -> list[str]:
     headings: list[str] = []
-    in_fence = False
-    for line in text.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("```") or stripped.startswith("~~~"):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
+    for _, line in _iter_non_fence_lines(text):
         match = HEADING_RE.match(line)
         if match:
             headings.append(match.group(2).strip().lower())
@@ -155,8 +206,8 @@ def check_local_links(root: Path) -> list[Finding]:
             text = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
-        for lineno, line in enumerate(text.splitlines(), 1):
-            for raw_target in LINK_RE.findall(line):
+        for lineno, raw_line in _iter_non_fence_lines(text):
+            for raw_target in LINK_RE.findall(_strip_inline_code(raw_line)):
                 target = raw_target.strip().split()[0] if raw_target.strip() else ""
                 if not target or target.startswith(("http://", "https://", "mailto:", "#")):
                     continue
