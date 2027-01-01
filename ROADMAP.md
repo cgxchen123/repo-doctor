@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.5.0（已完成）
+
+- [x] `--ignore PATTERN`（可重复）命令行追加忽略模式，与配置文件的 `ignore` 合并
+- [x] `--list-checks` 列出全部检查项及说明
+
 ## 0.4.0（已完成）
 
 - [x] `local-links` 支持引用式链接定义（`[label]: path`）检查，支持 `<path>` 与可选标题

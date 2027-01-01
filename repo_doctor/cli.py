@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .checks import format_markdown, format_report, run_all, summarize
+from .checks import CHECK_DESCRIPTIONS, format_markdown, format_report, run_all, summarize
 from .config import ConfigError, resolve_config
 
 
@@ -32,6 +32,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="size limit for the large-file check in MiB (default: config value or 1)",
     )
     parser.add_argument("--config", metavar="PATH", help="path to a .repo-doctor.json config file (default: <path>/.repo-doctor.json)")
+    parser.add_argument(
+        "--ignore",
+        action="append",
+        metavar="PATTERN",
+        help="additional path pattern to ignore (repeatable, merged with config ignore)",
+    )
+    parser.add_argument("--list-checks", action="store_true", help="list available checks and exit")
     parser.add_argument("--exit-zero", action="store_true", help="always exit with status 0 even when errors are found")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
@@ -40,6 +47,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.list_checks:
+        for name, description in CHECK_DESCRIPTIONS.items():
+            print(f"{name}: {description}")
+        return 0
     root = Path(args.path).resolve()
     if not root.is_dir():
         print(f"repo-doctor: not a directory: {root}", file=sys.stderr)
@@ -56,7 +67,8 @@ def main(argv=None) -> int:
         print("repo-doctor: --max-file-mb must be positive", file=sys.stderr)
         return 2
     max_bytes = int(max_file_mb * 1024 * 1024)
-    findings = run_all(root, max_file_bytes=max_bytes, ignore=config.ignore, disabled=config.disable)
+    ignore = config.ignore + tuple(args.ignore or ())
+    findings = run_all(root, max_file_bytes=max_bytes, ignore=ignore, disabled=config.disable)
     output_format = "json" if args.json else (args.format or "text")
     if output_format == "json":
         payload = {

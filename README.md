@@ -28,7 +28,7 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path] [--json] [--format text|json|markdown] [--max-file-mb N] [--config PATH] [--exit-zero] [--version]
+repo-doctor [path] [--json] [--format text|json|markdown] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--list-checks] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
@@ -38,6 +38,8 @@ repo-doctor [path] [--json] [--format text|json|markdown] [--max-file-mb N] [--c
 | `--format` | 输出格式：`text`（默认）、`json` 或 `markdown` |
 | `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
 | `--config` | 指定配置文件路径，默认读取仓库根目录的 `.repo-doctor.json` |
+| `--ignore` | 追加忽略路径模式（可重复），与配置文件的 `ignore` 合并 |
+| `--list-checks` | 列出全部检查项及说明后退出 |
 | `--exit-zero` | 即使发现 error 也返回退出码 0 |
 | `--version` | 打印版本号 |
 

@@ -112,6 +112,36 @@ class CliTests(unittest.TestCase):
         payload = json.loads(out)
         self.assertEqual(payload["summary"]["total"], 0)
 
+    def test_list_checks_lists_all_names(self):
+        code, out, _ = self.run_cli(["--list-checks"])
+        self.assertEqual(code, 0)
+        for name in ("required-files", "readme-sections", "local-links", "secrets", "large-files"):
+            self.assertIn(name, out)
+
+    def test_cli_ignore_pattern(self):
+        self.make_healthy()
+        write(self.root, "docs/generated/page.md", "[bad](missing.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--ignore", "docs/generated/**"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("broken local link", out)
+
+    def test_cli_ignore_repeatable(self):
+        self.make_healthy()
+        write(self.root, "a/page.md", "[bad](missing.md)\n")
+        write(self.root, "b/notes.md", "[bad](missing.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--ignore", "a/**", "--ignore", "b/**"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("broken local link", out)
+
+    def test_cli_ignore_merges_with_config(self):
+        self.make_healthy()
+        write(self.root, "a/page.md", "[bad](missing.md)\n")
+        write(self.root, "b/notes.md", "[bad](missing.md)\n")
+        write(self.root, ".repo-doctor.json", '{"ignore": ["a/**"]}')
+        code, out, _ = self.run_cli([str(self.root), "--ignore", "b/**"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("broken local link", out)
+
     def test_version_exits_zero(self):
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):

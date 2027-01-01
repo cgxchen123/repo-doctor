@@ -6,8 +6,10 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from .checks import CHECK_DESCRIPTIONS
+
 CONFIG_NAME = ".repo-doctor.json"
-CHECK_NAMES = ("required-files", "readme-sections", "local-links", "secrets", "large-files")
+CHECK_NAMES = tuple(CHECK_DESCRIPTIONS)
 ALLOWED_KEYS = {"ignore", "disable", "max_file_mb"}
 
 

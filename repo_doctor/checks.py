@@ -63,6 +63,14 @@ README_SECTIONS = (
     ("contributing", ("贡献", "contributing", "contribution")),
 )
 
+CHECK_DESCRIPTIONS = {
+    "required-files": "README, LICENSE, .gitignore, CI configuration and CONTRIBUTING presence",
+    "readme-sections": "README sections: quick start, usage, license, contributing",
+    "local-links": "broken local Markdown links (inline links and reference definitions)",
+    "secrets": "possible AWS access keys, GitHub/Slack tokens and private key blocks",
+    "large-files": "files larger than the configured size limit",
+}
+
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 LINK_DEF_RE = re.compile(r"^\s{0,3}\[([^\]]+)\]:\s*(\S+)")

@@ -2,6 +2,14 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.5.0] - 2027-01-01
+
+### 新增
+
+- `--ignore PATTERN`（可重复）：在命令行追加忽略路径模式，与 `.repo-doctor.json` 的 `ignore` 合并
+- `--list-checks`：列出全部检查项及说明后退出，配合配置文件的 `disable` 字段使用
+- `CHECK_DESCRIPTIONS` 检查项说明表；`config.py` 的 `CHECK_NAMES` 改为从该表派生
+
 ## [0.4.0] - 2027-01-01
 
 ### 新增
