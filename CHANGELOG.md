@@ -2,6 +2,21 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0] - 2027-01-01
+
+### 新增
+
+- `.repo-doctor.json` 配置文件：默认读取仓库根目录，也可用 `--config PATH` 指定
+  - `ignore`：相对路径模式列表，匹配的文件不参与 `local-links`、`secrets`、`large-files` 检查（支持 `*` 通配与目录前缀）
+  - `disable`：关闭指定检查项（`required-files`、`readme-sections`、`local-links`、`secrets`、`large-files`）
+  - `max_file_mb`：大文件阈值，CLI 的 `--max-file-mb` 优先
+- 配置文件不合法（JSON 语法错误、未知字段、未知检查名、非正数阈值、文件不存在）时打印原因并返回退出码 2
+- `run_all` 新增 `ignore` 与 `disabled` 参数；`check_local_links`、`check_secrets`、`check_large_files` 支持 `ignore`
+
+### 变更
+
+- `--max-file-mb` 默认值改为 `None`：未显式指定时先取配置文件的 `max_file_mb`，再回退到 `1.0`
+
 ## [0.1.1] - 2027-01-01
 
 ### 修复

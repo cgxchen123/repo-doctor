@@ -1,0 +1,151 @@
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from repo_doctor.cli import main
+
+GOOD_README = (
+    "# demo\n\n"
+    "## 快速开始\n\n安装说明\n\n"
+    "## 用法\n\n用法说明\n\n"
+    "## 贡献\n\n贡献说明\n\n"
+    "## 许可证\n\nMIT\n"
+)
+
+
+def write(root: Path, rel: str, content: str) -> Path:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+class ConfigTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def make_healthy(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "LICENSE", "MIT License\n")
+        write(self.root, ".gitignore", "__pycache__/\n")
+        write(self.root, "CONTRIBUTING.md", "contributing\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+
+    def write_config(self, data, name=".repo-doctor.json"):
+        path = self.root / name
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def run_cli(self, argv):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = main(argv)
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_auto_discovers_config_ignore(self):
+        self.make_healthy()
+        write(self.root, "docs/generated/page.md", "[bad](missing.md)\n")
+        self.assertEqual(self.run_cli([str(self.root)])[0], 1)
+        self.write_config({"ignore": ["docs/generated/**"]})
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertNotIn("broken local link", out)
+
+    def test_ignore_directory_name(self):
+        self.make_healthy()
+        write(self.root, "vendor/lib/notes.md", "[bad](missing.md)\n")
+        self.write_config({"ignore": ["vendor"]})
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertNotIn("broken local link", out)
+
+    def test_disable_check(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        self.write_config({"disable": ["local-links"]})
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertNotIn("broken local link", out)
+
+    def test_max_file_mb_from_config(self):
+        self.make_healthy()
+        (self.root / "big.bin").write_bytes(b"x" * 2048)
+        self.write_config({"max_file_mb": 0.001})
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("large-files", out)
+        self.assertIn("2048 bytes", out)
+
+    def test_cli_max_file_mb_overrides_config(self):
+        self.make_healthy()
+        (self.root / "big.bin").write_bytes(b"x" * 2048)
+        self.write_config({"max_file_mb": 100})
+        code, out, _ = self.run_cli([str(self.root), "--max-file-mb", "0.001"])
+        self.assertEqual(code, 0)
+        self.assertIn("large-files", out)
+
+    def test_explicit_config_path(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        other = self.write_config({"disable": ["local-links"]}, name="custom-config.json")
+        code, out, _ = self.run_cli([str(self.root), "--config", str(other)])
+        self.assertEqual(code, 0)
+        self.assertNotIn("broken local link", out)
+
+    def test_missing_explicit_config_returns_2(self):
+        self.make_healthy()
+        code, _, err = self.run_cli([str(self.root), "--config", str(self.root / "nope.json")])
+        self.assertEqual(code, 2)
+        self.assertIn("config file not found", err)
+
+    def test_invalid_json_returns_2(self):
+        self.make_healthy()
+        (self.root / ".repo-doctor.json").write_text("{not json", encoding="utf-8")
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("invalid JSON", err)
+
+    def test_unknown_key_returns_2(self):
+        self.make_healthy()
+        self.write_config({"ignore_paths": []})
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("unknown key", err)
+
+    def test_unknown_check_name_returns_2(self):
+        self.make_healthy()
+        self.write_config({"disable": ["nope"]})
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("unknown check name", err)
+
+    def test_bad_ignore_type_returns_2(self):
+        self.make_healthy()
+        self.write_config({"ignore": "docs"})
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("ignore must be a list of strings", err)
+
+    def test_non_positive_config_max_file_mb_returns_2(self):
+        self.make_healthy()
+        self.write_config({"max_file_mb": 0})
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("max_file_mb must be a positive number", err)
+
+    def test_disable_required_files(self):
+        self.write_config({"disable": ["required-files"]})
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertNotIn("missing README", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

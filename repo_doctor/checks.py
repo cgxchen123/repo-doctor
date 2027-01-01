@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import os
 import re
 from dataclasses import dataclass
@@ -133,11 +134,33 @@ class Finding:
         return data
 
 
-def _walk_files(root: Path):
+def _matches_ignore(rel: str, patterns) -> bool:
+    for pattern in patterns:
+        pattern = pattern.strip()
+        if pattern.startswith("./"):
+            pattern = pattern[2:]
+        pattern = pattern.rstrip("/")
+        if not pattern:
+            continue
+        if pattern.endswith("/**"):
+            prefix = pattern[:-3].rstrip("/")
+            if rel == prefix or rel.startswith(prefix + "/"):
+                return True
+            continue
+        if fnmatch.fnmatch(rel, pattern) or fnmatch.fnmatch(rel, pattern + "/*"):
+            return True
+    return False
+
+
+def _walk_files(root: Path, ignore=()):
+    patterns = tuple(ignore)
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(name for name in dirnames if name not in SKIP_DIRS)
         for name in sorted(filenames):
-            yield Path(dirpath) / name
+            path = Path(dirpath) / name
+            if patterns and _matches_ignore(_rel(root, path), patterns):
+                continue
+            yield path
 
 
 def _rel(root: Path, path: Path) -> str:
@@ -197,9 +220,9 @@ def check_readme_sections(root: Path) -> list[Finding]:
     return findings
 
 
-def check_local_links(root: Path) -> list[Finding]:
+def check_local_links(root: Path, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
-    for path in _walk_files(root):
+    for path in _walk_files(root, ignore):
         if path.suffix.lower() != ".md":
             continue
         try:
@@ -224,9 +247,9 @@ def _is_text_file(path: Path) -> bool:
     return path.suffix.lower() in TEXT_SUFFIXES or path.name in (".env", ".env.example")
 
 
-def check_secrets(root: Path, max_scan_bytes: int = 1_000_000) -> list[Finding]:
+def check_secrets(root: Path, max_scan_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
-    for path in _walk_files(root):
+    for path in _walk_files(root, ignore):
         if not _is_text_file(path):
             continue
         try:
@@ -242,9 +265,9 @@ def check_secrets(root: Path, max_scan_bytes: int = 1_000_000) -> list[Finding]:
     return findings
 
 
-def check_large_files(root: Path, max_bytes: int = 1_000_000) -> list[Finding]:
+def check_large_files(root: Path, max_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
-    for path in _walk_files(root):
+    for path in _walk_files(root, ignore):
         try:
             size = path.stat().st_size
         except OSError:
@@ -254,13 +277,19 @@ def check_large_files(root: Path, max_bytes: int = 1_000_000) -> list[Finding]:
     return findings
 
 
-def run_all(root: Path, max_file_bytes: int = 1_000_000) -> list[Finding]:
+def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=()) -> list[Finding]:
     findings: list[Finding] = []
-    findings.extend(check_required_files(root))
-    findings.extend(check_readme_sections(root))
-    findings.extend(check_local_links(root))
-    findings.extend(check_secrets(root))
-    findings.extend(check_large_files(root, max_bytes=max_file_bytes))
+    disabled = set(disabled)
+    if "required-files" not in disabled:
+        findings.extend(check_required_files(root))
+    if "readme-sections" not in disabled:
+        findings.extend(check_readme_sections(root))
+    if "local-links" not in disabled:
+        findings.extend(check_local_links(root, ignore))
+    if "secrets" not in disabled:
+        findings.extend(check_secrets(root, ignore=ignore))
+    if "large-files" not in disabled:
+        findings.extend(check_large_files(root, max_bytes=max_file_bytes, ignore=ignore))
     return findings
 
 

@@ -1,5 +1,12 @@
 # Roadmap
 
+## 0.2.0（已完成）
+
+- [x] `.repo-doctor.json` 配置文件：`ignore` 路径模式、`disable` 检查项、`max_file_mb` 阈值
+- [x] `--config PATH` 指定配置文件；默认读取仓库根目录的 `.repo-doctor.json`
+- [x] 配置文件校验：未知字段、未知检查名、非正数阈值、JSON 语法错误均返回退出码 2
+- [x] 忽略路径与关闭检查项覆盖 `local-links`、`secrets`、`large-files` 等检查
+
 ## 0.1.0（已完成）
 
 - [x] 必需文件检查：README、LICENSE、`.gitignore`、CI 配置、CONTRIBUTING
@@ -12,8 +19,6 @@
 
 ## 下一步
 
-- [ ] 支持 `.repo-doctor.toml` 配置文件，允许忽略指定路径或关闭某类检查
 - [ ] 支持 `--format markdown`，方便直接贴进 issue 或 PR 评论
 - [ ] 增加 README 中过期数字检查（如「N 篇文章」与实际文件数不一致）
-- [ ] 扫描 `.git` 之外的自定义忽略目录
 - [ ] 发布到 PyPI，提供 `pipx install repo-doctor`

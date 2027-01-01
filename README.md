@@ -5,6 +5,7 @@
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
 - 5 类检查：必需文件、README 章节、本地链接、密钥模式、大文件
 - 输出人类可读报告或 `--json`，可直接接进 CI 当门禁
+- 支持 `.repo-doctor.json` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist` 等目录
 
 ## 快速开始
@@ -27,18 +28,39 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path] [--json] [--max-file-mb N] [--exit-zero] [--version]
+repo-doctor [path] [--json] [--max-file-mb N] [--config PATH] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
 | --- | --- |
 | `path` | 要检查的仓库目录，默认当前目录 `.` |
 | `--json` | 输出 JSON（含 `root`、`summary`、`findings`） |
-| `--max-file-mb` | 大文件阈值，单位 MiB，默认 `1.0`，必须大于 0 |
+| `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
+| `--config` | 指定配置文件路径，默认读取仓库根目录的 `.repo-doctor.json` |
 | `--exit-zero` | 即使发现 error 也返回退出码 0 |
 | `--version` | 打印版本号 |
 
-退出码：`0` 无 error，`1` 存在 error，`2` 参数或路径不合法。
+退出码：`0` 无 error，`1` 存在 error，`2` 参数、路径或配置文件不合法。
+
+### 配置文件
+
+在仓库根目录放一个 `.repo-doctor.json`，`repo-doctor` 会自动读取（也可以用 `--config PATH` 指定其他路径）：
+
+```json
+{
+  "ignore": ["docs/generated/**", "*.min.js"],
+  "disable": ["secrets"],
+  "max_file_mb": 2.0
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`secrets`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
+| `disable` | 要关闭的检查项列表，可选 `required-files`、`readme-sections`、`local-links`、`secrets`、`large-files` |
+| `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
+
+配置文件不合法（JSON 语法错误、未知字段、未知检查名或非正数阈值）时，命令打印原因并以退出码 2 结束。
 
 ### 检查项
 
@@ -73,11 +95,13 @@ summary: 1 error(s), 1 warning(s), 1 info, 3 total
 ```text
 repo_doctor/
   checks.py     # 五类检查、Finding 数据结构、汇总与报告格式化
+  config.py     # .repo-doctor.json 配置加载与校验
   cli.py        # argparse 命令行入口
   __main__.py   # python -m repo_doctor 入口
 tests/
   test_checks.py
   test_cli.py
+  test_config.py
 ```
 
 ## 开发与测试
