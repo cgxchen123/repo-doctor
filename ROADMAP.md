@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.20.0（已完成）
+
+- [x] `.repo-doctor.json` 支持 `baseline` 字段（相对仓库根目录），命令行 `--baseline` 优先
+- [x] 非法 `baseline` 类型或文件缺失返回 2
+
 ## 0.19.0（已完成）
 
 - [x] `--write-baseline PATH` 写出当前发现的基线 JSON 文件

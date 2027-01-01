@@ -194,5 +194,40 @@ class ConfigTests(unittest.TestCase):
             self.assertEqual(code, 1)
 
 
+    def test_baseline_from_config(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        baseline = self.root / "baseline.json"
+        baseline.write_text(
+            json.dumps(
+                {
+                    "version": 1,
+                    "findings": [
+                        {"check": "local-links", "path": "README.md", "message": "broken local link: missing.md"}
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.write_config({"baseline": "baseline.json"})
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("no findings", out)
+
+    def test_invalid_baseline_type_returns_2(self):
+        self.make_healthy()
+        self.write_config({"baseline": 5})
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("baseline must be a non-empty string", err)
+
+    def test_missing_config_baseline_file_returns_2(self):
+        self.make_healthy()
+        self.write_config({"baseline": "nope.json"})
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("cannot read baseline", err)
+
+
 if __name__ == "__main__":
     unittest.main()

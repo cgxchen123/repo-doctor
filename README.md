@@ -60,7 +60,8 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit]
   "ignore": ["docs/generated/**", "*.min.js"],
   "disable": ["secrets"],
   "max_file_mb": 2.0,
-  "fail_on": "warning"
+  "fail_on": "warning",
+  "baseline": "repo-doctor-baseline.json"
 }
 ```
 
@@ -70,6 +71,7 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit]
 | `disable` | 要关闭的检查项列表，可选 `required-files`、`readme-sections`、`local-links`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`large-files`；命令行的 `--disable` 会与该列表合并 |
 | `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
 | `fail_on` | 最低失败级别，可选 `error`、`warning`、`info`；CLI 的 `--fail-on` 优先于该值 |
+| `baseline` | 基线文件路径（相对仓库根目录），等价于命令行的 `--baseline`；CLI 的 `--baseline` 优先于该值；多路径时每个仓库读取各自的配置；文件不存在或格式错误返回 2 |
 
 配置文件不合法（JSON 语法错误、未知字段、未知检查名、非正数阈值或未知 `fail_on` 值）时，命令打印原因并以退出码 2 结束。
 
@@ -84,7 +86,7 @@ repo-doctor . --write-baseline .repo-doctor-baseline.json
 repo-doctor . --baseline .repo-doctor-baseline.json
 ```
 
-基线文件是带 `version` 与 `findings` 列表的 JSON（每条记录 `check`、`path`、`message`），不记录行号，所以代码移动不会让旧问题重新出现；同一检查、路径与消息只记一条。修复问题后重新运行 `--write-baseline` 可以收紧基线。`--baseline` 与 `--write-baseline` 只能配合单个路径使用。
+基线文件是带 `version` 与 `findings` 列表的 JSON（每条记录 `check`、`path`、`message`），不记录行号，所以代码移动不会让旧问题重新出现；同一检查、路径与消息只记一条。修复问题后重新运行 `--write-baseline` 可以收紧基线。`--baseline` 与 `--write-baseline` 只能配合单个路径使用；也可以在 `.repo-doctor.json` 里写 `"baseline": ".repo-doctor-baseline.json"` 持久化基线路径，命令行的 `--baseline` 优先。
 
 ### 批量检查多个仓库
 

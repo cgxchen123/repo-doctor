@@ -2,6 +2,12 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.20.0] - 2027-01-01
+
+### 新增
+
+- `.repo-doctor.json` 支持 `baseline` 字段（相对仓库根目录的基线文件路径）：等价于命令行的 `--baseline`，命令行参数优先；多路径时每个仓库读取各自的配置；`baseline` 不是非空字符串或基线文件不可读/格式错误返回 2
+
 ## [0.19.0] - 2027-01-01
 
 ### 新增

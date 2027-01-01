@@ -11,7 +11,7 @@ from .checks import CHECK_DESCRIPTIONS
 CONFIG_NAME = ".repo-doctor.json"
 CHECK_NAMES = tuple(CHECK_DESCRIPTIONS)
 FAIL_ON_VALUES = ("error", "warning", "info")
-ALLOWED_KEYS = {"ignore", "disable", "max_file_mb", "fail_on"}
+ALLOWED_KEYS = {"ignore", "disable", "max_file_mb", "fail_on", "baseline"}
 DEFAULT_CONFIG_TEXT = (
     "{\n"
     '  "ignore": [],\n'
@@ -32,6 +32,7 @@ class Config:
     disable: tuple[str, ...] = ()
     max_file_mb: float | None = None
     fail_on: str | None = None
+    baseline: str | None = None
 
 
 def _string_list(data: dict, key: str, path: Path) -> tuple[str, ...]:
@@ -66,7 +67,10 @@ def load_config(path: Path) -> Config:
     fail_on = data.get("fail_on")
     if fail_on is not None and fail_on not in FAIL_ON_VALUES:
         raise ConfigError(f"{path}: fail_on must be one of: error, warning, info")
-    return Config(ignore=ignore, disable=disable, max_file_mb=max_file_mb, fail_on=fail_on)
+    baseline = data.get("baseline")
+    if baseline is not None and (not isinstance(baseline, str) or not baseline.strip()):
+        raise ConfigError(f"{path}: baseline must be a non-empty string")
+    return Config(ignore=ignore, disable=disable, max_file_mb=max_file_mb, fail_on=fail_on, baseline=baseline)
 
 
 def resolve_config(root: Path, explicit: str | None) -> Config:

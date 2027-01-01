@@ -118,16 +118,6 @@ def main(argv=None) -> int:
     if len(paths) > 1 and args.write_baseline:
         print("repo-doctor: --write-baseline can only be used with a single path", file=sys.stderr)
         return 2
-    baseline_keys = None
-    if args.baseline:
-        try:
-            baseline_keys = load_baseline(Path(args.baseline).read_text(encoding="utf-8"))
-        except OSError as exc:
-            print(f"repo-doctor: cannot read baseline {args.baseline}: {exc}", file=sys.stderr)
-            return 2
-        except ValueError as exc:
-            print(f"repo-doctor: {exc}", file=sys.stderr)
-            return 2
     if args.max_file_mb is not None and args.max_file_mb <= 0:
         print("repo-doctor: --max-file-mb must be positive", file=sys.stderr)
         return 2
@@ -148,6 +138,21 @@ def main(argv=None) -> int:
         except ConfigError as exc:
             print(f"repo-doctor: {exc}", file=sys.stderr)
             return 2
+        baseline_file = None
+        if args.baseline:
+            baseline_file = Path(args.baseline)
+        elif config.baseline:
+            baseline_file = (root / config.baseline).resolve()
+        baseline_keys = None
+        if baseline_file is not None:
+            try:
+                baseline_keys = load_baseline(baseline_file.read_text(encoding="utf-8"))
+            except OSError as exc:
+                print(f"repo-doctor: cannot read baseline {baseline_file}: {exc}", file=sys.stderr)
+                return 2
+            except ValueError as exc:
+                print(f"repo-doctor: {exc}", file=sys.stderr)
+                return 2
         max_file_mb = args.max_file_mb
         if max_file_mb is None:
             max_file_mb = config.max_file_mb if config.max_file_mb is not None else 1.0
