@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .checks import CHECK_DESCRIPTIONS, SEVERITY_RANK, format_github, format_markdown, format_report, run_all, summarize
+from .checks import CHECK_DESCRIPTIONS, SEVERITY_RANK, format_github, format_markdown, format_report, format_sarif, run_all, summarize
 from .config import ConfigError, resolve_config
 
 
@@ -21,9 +21,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "github"),
+        choices=("text", "json", "markdown", "github", "sarif"),
         default=None,
-        help="output format: text (default), json, markdown or github",
+        help="output format: text (default), json, markdown, github or sarif",
     )
     parser.add_argument(
         "--max-file-mb",
@@ -112,6 +112,8 @@ def main(argv=None) -> int:
         print("\n\n".join(format_markdown(findings, root) for root, findings in reports))
     elif output_format == "github":
         print("\n\n".join(format_github(findings, root) for root, findings in reports))
+    elif output_format == "sarif":
+        print(format_sarif(reports))
     else:
         print("\n\n".join(format_report(findings, root) for root, findings in reports))
     if args.exit_zero:

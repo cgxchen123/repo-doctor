@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,7 @@ from repo_doctor.checks import (
     extract_headings,
     format_github,
     format_report,
+    format_sarif,
     run_all,
     summarize,
 )
@@ -425,6 +427,32 @@ class ReportTests(RepoFixture):
 
     def test_format_github_empty(self):
         self.assertEqual(format_github([], self.root), "")
+
+    def test_format_sarif_structure(self):
+        findings = [
+            Finding("local-links", "error", "README.md", "broken local link: docs/x.md", line=12),
+            Finding("large-files", "warning", "big.bin", "file is 2000 bytes (limit 1000)"),
+            Finding("required-files", "info", ".", "missing CONTRIBUTING guide"),
+        ]
+        payload = json.loads(format_sarif([(self.root, findings)]))
+        self.assertEqual(payload["version"], "2.1.0")
+        self.assertEqual(payload["$schema"], "https://json.schemastore.org/sarif-2.1.0.json")
+        self.assertEqual(len(payload["runs"]), 1)
+        run = payload["runs"][0]
+        self.assertEqual(run["tool"]["driver"]["name"], "repo-doctor")
+        rule_ids = [rule["id"] for rule in run["tool"]["driver"]["rules"]]
+        self.assertEqual(rule_ids, ["local-links", "large-files", "required-files"])
+        results = run["results"]
+        self.assertEqual(results[0]["level"], "error")
+        self.assertEqual(results[0]["locations"][0]["physicalLocation"]["region"]["startLine"], 12)
+        self.assertEqual(results[1]["level"], "warning")
+        self.assertNotIn("locations", results[2])
+        self.assertEqual(results[2]["level"], "note")
+
+    def test_format_sarif_multiple_reports(self):
+        payload = json.loads(format_sarif([(self.root, []), (self.root, [Finding("secrets", "error", "a.txt", "x")])]))
+        self.assertEqual(len(payload["runs"]), 2)
+        self.assertEqual(payload["runs"][1]["results"][0]["ruleId"], "secrets")
 
     def test_finding_to_dict_includes_line(self):
         finding = Finding("secrets", "error", "a.txt", "possible github-token committed", line=7)

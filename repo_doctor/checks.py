@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import fnmatch
 import glob
+import json
 import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+
+from . import __version__
 
 SKIP_DIRS = {
     ".git",
@@ -66,6 +69,8 @@ README_SECTIONS = (
 
 SEVERITY_RANK = {"info": 0, "warning": 1, "error": 2}
 GITHUB_LEVELS = {"error": "error", "warning": "warning", "info": "notice"}
+SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
+SARIF_LEVELS = {"error": "error", "warning": "warning", "info": "note"}
 
 CHECK_DESCRIPTIONS = {
     "required-files": "README, LICENSE, .gitignore, CI configuration and CONTRIBUTING presence",
@@ -460,6 +465,42 @@ def format_markdown(findings: list[Finding], root: Path) -> str:
 
 def _escape_github_data(text: str) -> str:
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _sarif_run(root: Path, findings: list[Finding]) -> dict:
+    rules = []
+    seen = set()
+    results = []
+    for finding in findings:
+        if finding.check not in seen:
+            seen.add(finding.check)
+            rules.append(
+                {
+                    "id": finding.check,
+                    "shortDescription": {"text": CHECK_DESCRIPTIONS.get(finding.check, finding.check)},
+                }
+            )
+        result = {
+            "ruleId": finding.check,
+            "level": SARIF_LEVELS.get(finding.severity, "note"),
+            "message": {"text": finding.message},
+        }
+        if finding.path and finding.path != ".":
+            physical = {"artifactLocation": {"uri": finding.path}}
+            if finding.line:
+                physical["region"] = {"startLine": finding.line}
+            result["locations"] = [{"physicalLocation": physical}]
+        results.append(result)
+    return {
+        "tool": {"driver": {"name": "repo-doctor", "version": __version__, "rules": rules}},
+        "results": results,
+    }
+
+
+def format_sarif(reports) -> str:
+    runs = [_sarif_run(root, findings) for root, findings in reports]
+    payload = {"$schema": SARIF_SCHEMA, "version": "2.1.0", "runs": runs}
+    return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
 def format_github(findings: list[Finding], root: Path) -> str:

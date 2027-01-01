@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.12.0（已完成）
+
+- [x] `--format sarif` 输出 SARIF 2.1.0（每个仓库一个 run，规则来自 `CHECK_DESCRIPTIONS`，带级别与行号）
+- [x] error / warning / info 映射为 SARIF `error` / `warning` / `note`
+
 ## 0.11.0（已完成）
 
 - [x] 新增 `stale-counts` 检查：Markdown 中 `<!-- repo-doctor:count N "glob" -->` 标记与实际文件数不一致时报 error

@@ -315,6 +315,25 @@ class CliTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("::error file=README.md,line=3::broken local link: missing.md", out)
 
+    def test_format_sarif_output(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--format", "sarif"])
+        self.assertEqual(code, 1)
+        payload = json.loads(out)
+        self.assertEqual(payload["version"], "2.1.0")
+        self.assertEqual(payload["runs"][0]["results"][0]["ruleId"], "local-links")
+
+    def test_format_sarif_multiple_paths(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            other = Path(other_dir)
+            self.make_healthy_in(other)
+            code, out, _ = self.run_cli([str(self.root), str(other), "--format", "sarif"])
+            self.assertEqual(code, 0)
+            payload = json.loads(out)
+            self.assertEqual(len(payload["runs"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

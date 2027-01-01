@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.12.0] - 2027-01-01
+
+### 新增
+
+- `--format sarif`：输出 SARIF 2.1.0 JSON（`$schema`、`version`、`runs`），每个仓库一个 run，`tool.driver.rules` 来自 `CHECK_DESCRIPTIONS`，`results` 含 `ruleId`、`level`（error / warning / note）、`message` 与 `locations`（有路径与行号时带 `region.startLine`）
+- `checks.format_sarif(reports)` 与 `SARIF_SCHEMA`、`SARIF_LEVELS` 常量
+
 ## [0.11.0] - 2027-01-01
 
 ### 新增
