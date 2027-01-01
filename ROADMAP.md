@@ -1,5 +1,11 @@
 # Roadmap
 
+## 0.7.0（已完成）
+
+- [x] `--fail-on {error,warning,info}` 设置退出码 1 的最低发现级别（默认 `error`）
+- [x] `--disable CHECK`（可重复）在命令行关闭检查项，与配置文件 `disable` 合并，未知检查名返回 2
+- [x] `--exit-zero` 优先于 `--fail-on`
+
 ## 0.6.0（已完成）
 
 - [x] 多路径批量检查：`repo-doctor path-a path-b`，文本 / Markdown 按仓库分段，JSON 输出 `reports` 数组

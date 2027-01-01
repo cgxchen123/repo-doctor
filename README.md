@@ -28,7 +28,7 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path ...] [--json] [--format text|json|markdown] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--list-checks] [--exit-zero] [--version]
+repo-doctor [path ...] [--json] [--format text|json|markdown] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
@@ -39,11 +39,13 @@ repo-doctor [path ...] [--json] [--format text|json|markdown] [--max-file-mb N] 
 | `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
 | `--config` | 指定配置文件路径，默认读取仓库根目录的 `.repo-doctor.json` |
 | `--ignore` | 追加忽略路径模式（可重复），与配置文件的 `ignore` 合并 |
+| `--disable` | 关闭指定检查项（可重复），与配置文件的 `disable` 合并；未知检查名报错并返回 2 |
+| `--fail-on` | 最低失败级别：`error`（默认）、`warning` 或 `info`；达到该级别即返回退出码 1 |
 | `--list-checks` | 列出全部检查项及说明后退出 |
-| `--exit-zero` | 即使发现 error 也返回退出码 0 |
+| `--exit-zero` | 始终返回退出码 0，优先级高于 `--fail-on` |
 | `--version` | 打印版本号 |
 
-退出码：`0` 无 error，`1` 存在 error，`2` 参数、路径或配置文件不合法。
+退出码：`0` 没有达到 `--fail-on` 阈值的发现，`1` 存在达到阈值的发现（默认 `error`），`2` 参数、路径或配置文件不合法。
 
 ### 配置文件
 
@@ -60,7 +62,7 @@ repo-doctor [path ...] [--json] [--format text|json|markdown] [--max-file-mb N] 
 | 字段 | 说明 |
 | --- | --- |
 | `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`secrets`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
-| `disable` | 要关闭的检查项列表，可选 `required-files`、`readme-sections`、`local-links`、`secrets`、`large-files` |
+| `disable` | 要关闭的检查项列表，可选 `required-files`、`readme-sections`、`local-links`、`secrets`、`large-files`；命令行的 `--disable` 会与该列表合并 |
 | `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
 
 配置文件不合法（JSON 语法错误、未知字段、未知检查名或非正数阈值）时，命令打印原因并以退出码 2 结束。
@@ -113,6 +115,13 @@ $ python -m repo_doctor . --format markdown
 ```yaml
 - name: Repository health
   run: python -m repo_doctor . --exit-zero
+```
+
+只想在出现 error 时失败、把 warning 先当提示，用默认的 `--fail-on error`；想更严格地把 warning 也拦下来：
+
+```yaml
+- name: Repository health (strict)
+  run: python -m repo_doctor . --fail-on warning
 ```
 
 ## 项目结构

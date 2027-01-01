@@ -2,6 +2,18 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.7.0] - 2027-01-01
+
+### 新增
+
+- `--fail-on {error,warning,info}`：设置触发退出码 1 的最低发现级别（默认 `error`），CI 可以选择把 warning 或 info 也当失败
+- `--disable CHECK`（可重复）：在命令行关闭指定检查项，与 `.repo-doctor.json` 的 `disable` 合并；未知检查名报错并返回 2
+- `checks.SEVERITY_RANK` 级别排序表，供 `--fail-on` 比较级别使用
+
+### 变更
+
+- `--exit-zero` 优先于 `--fail-on`，始终返回退出码 0
+
 ## [0.6.0] - 2027-01-01
 
 ### 新增

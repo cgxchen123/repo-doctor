@@ -63,6 +63,8 @@ README_SECTIONS = (
     ("contributing", ("贡献", "contributing", "contribution")),
 )
 
+SEVERITY_RANK = {"info": 0, "warning": 1, "error": 2}
+
 CHECK_DESCRIPTIONS = {
     "required-files": "README, LICENSE, .gitignore, CI configuration and CONTRIBUTING presence",
     "readme-sections": "README sections: quick start, usage, license, contributing",

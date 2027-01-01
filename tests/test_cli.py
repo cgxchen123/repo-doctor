@@ -198,6 +198,70 @@ class CliTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 0)
         self.assertIn("repo-doctor", stdout.getvalue())
 
+    def test_disable_check_flag(self):
+        self.make_healthy()
+        write(self.root, "notes.md", "token: " + "ghp_" + "a" * 36 + "\n")
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 1)
+        code, out, _ = self.run_cli([str(self.root), "--disable", "secrets"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("secrets", out)
+
+    def test_disable_unknown_check_returns_2(self):
+        self.make_healthy()
+        code, _, err = self.run_cli([str(self.root), "--disable", "nope"])
+        self.assertEqual(code, 2)
+        self.assertIn("unknown check name", err)
+
+    def test_disable_merges_with_config(self):
+        self.make_healthy()
+        write(self.root, ".repo-doctor.json", json.dumps({"disable": ["secrets"]}))
+        write(self.root, "notes.md", "token: " + "ghp_" + "a" * 36 + "\n")
+        write(self.root, "big.bin", "x" * 500)
+        code, out, _ = self.run_cli([str(self.root), "--disable", "large-files", "--max-file-mb", "0.0001"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("secrets", out)
+        self.assertNotIn("large-files", out)
+
+    def test_fail_on_warning(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "LICENSE", "MIT License\n")
+        write(self.root, "CONTRIBUTING.md", "contributing\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("1 warning(s)", out)
+        code, _, _ = self.run_cli([str(self.root), "--fail-on", "warning"])
+        self.assertEqual(code, 1)
+
+    def test_fail_on_info(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "LICENSE", "MIT License\n")
+        write(self.root, ".gitignore", "__pycache__/\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("1 info", out)
+        code, _, _ = self.run_cli([str(self.root), "--fail-on", "warning"])
+        self.assertEqual(code, 0)
+        code, _, _ = self.run_cli([str(self.root), "--fail-on", "info"])
+        self.assertEqual(code, 1)
+
+    def test_fail_on_with_exit_zero(self):
+        code, _, _ = self.run_cli([str(self.root), "--fail-on", "info", "--exit-zero"])
+        self.assertEqual(code, 0)
+
+    def test_fail_on_multiple_paths(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            other = Path(other_dir)
+            write(other, "README.md", GOOD_README)
+            write(other, "LICENSE", "MIT License\n")
+            write(other, "CONTRIBUTING.md", "contributing\n")
+            write(other, ".github/workflows/ci.yml", "name: ci\n")
+            code, _, _ = self.run_cli([str(self.root), str(other), "--fail-on", "warning"])
+            self.assertEqual(code, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

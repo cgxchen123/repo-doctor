@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .checks import CHECK_DESCRIPTIONS, format_markdown, format_report, run_all, summarize
+from .checks import CHECK_DESCRIPTIONS, SEVERITY_RANK, format_markdown, format_report, run_all, summarize
 from .config import ConfigError, resolve_config
 
 
@@ -38,6 +38,18 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATTERN",
         help="additional path pattern to ignore (repeatable, merged with config ignore)",
     )
+    parser.add_argument(
+        "--disable",
+        action="append",
+        metavar="CHECK",
+        help="check to skip by name (repeatable, merged with config disable)",
+    )
+    parser.add_argument(
+        "--fail-on",
+        choices=("error", "warning", "info"),
+        default="error",
+        help="lowest severity that makes the command exit with status 1 (default: error)",
+    )
     parser.add_argument("--list-checks", action="store_true", help="list available checks and exit")
     parser.add_argument("--exit-zero", action="store_true", help="always exit with status 0 even when errors are found")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -66,6 +78,10 @@ def main(argv=None) -> int:
     if args.max_file_mb is not None and args.max_file_mb <= 0:
         print("repo-doctor: --max-file-mb must be positive", file=sys.stderr)
         return 2
+    unknown_checks = [name for name in (args.disable or ()) if name not in CHECK_DESCRIPTIONS]
+    if unknown_checks:
+        print(f"repo-doctor: unknown check name(s): {', '.join(unknown_checks)}", file=sys.stderr)
+        return 2
     reports = []
     for raw in paths:
         root = Path(raw).resolve()
@@ -82,7 +98,8 @@ def main(argv=None) -> int:
             max_file_mb = config.max_file_mb if config.max_file_mb is not None else 1.0
         max_bytes = int(max_file_mb * 1024 * 1024)
         ignore = config.ignore + tuple(args.ignore or ())
-        findings = run_all(root, max_file_bytes=max_bytes, ignore=ignore, disabled=config.disable)
+        disabled = config.disable + tuple(args.disable or ())
+        findings = run_all(root, max_file_bytes=max_bytes, ignore=ignore, disabled=disabled)
         reports.append((root, findings))
     output_format = "json" if args.json else (args.format or "text")
     if output_format == "json":
@@ -97,4 +114,5 @@ def main(argv=None) -> int:
         print("\n\n".join(format_report(findings, root) for root, findings in reports))
     if args.exit_zero:
         return 0
-    return 1 if any(f.severity == "error" for _, findings in reports for f in findings) else 0
+    threshold = SEVERITY_RANK[args.fail_on]
+    return 1 if any(SEVERITY_RANK.get(f.severity, 0) >= threshold for _, findings in reports for f in findings) else 0
