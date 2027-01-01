@@ -4,7 +4,7 @@
 
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
 - 7 类检查：必需文件、README 章节、本地链接、密钥模式、合并冲突、文档数字、大文件
-- 输出文本、`--json` 或 `--format markdown` 报告，可直接接进 CI 当门禁
+- 输出文本、`--json` 或 `--format markdown` / `github` / `sarif` / `junit` 报告，可直接接进 CI 当门禁
 - 支持 `.repo-doctor.json` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist` 等目录
 
@@ -28,14 +28,14 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--output PATH] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--init] [--exit-zero] [--version]
+repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit] [--output PATH] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--init] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
 | --- | --- |
 | `path ...` | 要检查的一个或多个仓库目录，默认当前目录 `.` |
 | `--json` | 输出 JSON（含 `root`、`summary`、`findings`），等价于 `--format json` |
-| `--format` | 输出格式：`text`（默认）、`json`、`markdown`、`github`（GitHub Actions 注解）或 `sarif`（SARIF 2.1.0） |
+| `--format` | 输出格式：`text`（默认）、`json`、`markdown`、`github`（GitHub Actions 注解）、`sarif`（SARIF 2.1.0）或 `junit`（JUnit XML） |
 | `--output` | 把报告写入指定文件而不是标准输出；写入失败报错并返回 2 |
 | `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
 | `--config` | 指定配置文件路径，默认读取仓库根目录的 `.repo-doctor.json` |
@@ -103,6 +103,16 @@ repo-doctor . --format sarif --output repo-doctor.sarif
 ```
 
 error / warning / info 分别映射为 SARIF 的 `error` / `warning` / `note` 级别；带路径与行号的发现会写入 `locations[].physicalLocation.region.startLine`，没有行号的发现（如缺少必需文件）不附带 `locations`。
+
+### JUnit 输出
+
+`--format junit` 输出 JUnit XML，方便 Jenkins、GitLab 或 `dorny/test-reporter` 这类 CI 测试报告组件直接展示；每个仓库对应一个 `<testsuite>`，每条发现对应一个失败的 `<testcase>`（`classname="repo-doctor.<检查项>"`，`name` 为 `path:line`，`<failure type="<级别>">` 的 `message` 与正文带出问题描述）：
+
+```bash
+repo-doctor . --format junit --output repo-doctor-junit.xml
+```
+
+没有发现时输出一个通过的 `no findings` testcase，让报告里显示为绿色；XML 特殊字符（`&`、`<`、`>`、引号）会自动转义。
 
 ### 校验文档里的数字
 

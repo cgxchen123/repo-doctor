@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from xml.etree import ElementTree
 
 from repo_doctor.cli import main
 
@@ -386,6 +387,49 @@ class CliTests(unittest.TestCase):
             self.assertEqual(code, 0)
             payload = json.loads(out)
             self.assertEqual(len(payload["runs"]), 2)
+
+    def test_format_junit_output(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--format", "junit"])
+        self.assertEqual(code, 1)
+        payload = ElementTree.fromstring(out)
+        suite = payload.find("testsuite")
+        self.assertEqual(suite.get("tests"), "1")
+        self.assertEqual(suite.get("failures"), "1")
+        case = suite.find("testcase")
+        self.assertEqual(case.get("classname"), "repo-doctor.local-links")
+        failure = case.find("failure")
+        self.assertEqual(failure.get("type"), "error")
+        self.assertIn("broken local link: missing.md", failure.get("message"))
+
+    def test_format_junit_healthy_repo(self):
+        self.make_healthy()
+        code, out, _ = self.run_cli([str(self.root), "--format", "junit"])
+        self.assertEqual(code, 0)
+        suite = ElementTree.fromstring(out).find("testsuite")
+        self.assertEqual(suite.get("tests"), "1")
+        self.assertEqual(suite.get("failures"), "0")
+        self.assertIsNone(suite.find("testcase/failure"))
+
+    def test_format_junit_escapes_ampersand(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](a&b.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--format", "junit"])
+        self.assertEqual(code, 1)
+        failure = ElementTree.fromstring(out).find("testsuite/testcase/failure")
+        self.assertIn("a&b.md", failure.get("message"))
+
+    def test_format_junit_multiple_paths(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            other = Path(other_dir)
+            self.make_healthy_in(other)
+            code, out, _ = self.run_cli([str(self.root), str(other), "--format", "junit"])
+            self.assertEqual(code, 0)
+            payload = ElementTree.fromstring(out)
+            self.assertEqual(len(payload.findall("testsuite")), 2)
+            self.assertEqual(payload.get("tests"), "2")
 
 
 if __name__ == "__main__":

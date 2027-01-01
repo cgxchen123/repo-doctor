@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from xml.etree import ElementTree
 
 from repo_doctor.checks import (
     Finding,
@@ -14,6 +15,7 @@ from repo_doctor.checks import (
     check_stale_counts,
     extract_headings,
     format_github,
+    format_junit,
     format_report,
     format_sarif,
     run_all,
@@ -477,6 +479,50 @@ class ReportTests(RepoFixture):
         payload = json.loads(format_sarif([(self.root, []), (self.root, [Finding("secrets", "error", "a.txt", "x")])]))
         self.assertEqual(len(payload["runs"]), 2)
         self.assertEqual(payload["runs"][1]["results"][0]["ruleId"], "secrets")
+
+    def test_format_junit_structure(self):
+        findings = [
+            Finding("local-links", "error", "README.md", "broken local link: docs/x.md", line=12),
+            Finding("large-files", "warning", "big.bin", "file is 2000 bytes (limit 1000)"),
+        ]
+        payload = ElementTree.fromstring(format_junit([(self.root, findings)]))
+        self.assertEqual(payload.tag, "testsuites")
+        self.assertEqual(payload.get("tests"), "2")
+        self.assertEqual(payload.get("failures"), "2")
+        suite = payload.find("testsuite")
+        self.assertTrue(suite.get("name").startswith("repo-doctor: "))
+        self.assertEqual(suite.get("tests"), "2")
+        cases = suite.findall("testcase")
+        self.assertEqual(cases[0].get("classname"), "repo-doctor.local-links")
+        self.assertEqual(cases[0].get("name"), "README.md:12")
+        self.assertEqual(cases[0].find("failure").get("type"), "error")
+        self.assertEqual(cases[1].find("failure").get("type"), "warning")
+
+    def test_format_junit_healthy_report_passes(self):
+        payload = ElementTree.fromstring(format_junit([(self.root, [])]))
+        self.assertEqual(payload.get("tests"), "1")
+        self.assertEqual(payload.get("failures"), "0")
+        suite = payload.find("testsuite")
+        self.assertEqual(suite.get("tests"), "1")
+        self.assertEqual(suite.get("failures"), "0")
+        case = suite.find("testcase")
+        self.assertEqual(case.get("name"), "no findings")
+        self.assertIsNone(case.find("failure"))
+
+    def test_format_junit_escapes_xml(self):
+        findings = [Finding("secrets", "error", "a&b.txt", 'bad <tag> & "quote"', line=3)]
+        payload = ElementTree.fromstring(format_junit([(self.root, findings)]))
+        failure = payload.find("testsuite/testcase/failure")
+        self.assertEqual(failure.get("message"), 'bad <tag> & "quote"')
+        self.assertIn("[error] secrets a&b.txt:3:", failure.text)
+
+    def test_format_junit_multiple_reports(self):
+        payload = ElementTree.fromstring(
+            format_junit([(self.root, []), (self.root, [Finding("secrets", "error", "a.txt", "x")])])
+        )
+        self.assertEqual(len(payload.findall("testsuite")), 2)
+        self.assertEqual(payload.get("tests"), "2")
+        self.assertEqual(payload.get("failures"), "1")
 
     def test_finding_to_dict_includes_line(self):
         finding = Finding("secrets", "error", "a.txt", "possible github-token committed", line=7)

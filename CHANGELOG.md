@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.17.0] - 2027-01-01
+
+### 新增
+
+- `--format junit`：输出 JUnit XML（`<testsuites>` / `<testsuite>` / `<testcase>`），每个仓库一个 testsuite，每条发现一个失败的 testcase（`classname="repo-doctor.<check>"`、`name` 为 `path:line`、`<failure type="<severity>">` 带消息与正文）；没有发现时输出一个通过的 `no findings` testcase；XML 特殊字符自动转义
+- `checks.format_junit(reports)` 与 `JUNIT_HEADER` 常量
+
 ## [0.16.0] - 2027-01-01
 
 ### 变更

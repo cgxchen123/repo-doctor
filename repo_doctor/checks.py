@@ -505,6 +505,58 @@ def format_sarif(reports) -> str:
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
+JUNIT_HEADER = '<?xml version="1.0" encoding="utf-8"?>'
+
+
+def _xml_escape(text: str) -> str:
+    cleaned = "".join(ch for ch in text if ch in "\t\n\r" or ord(ch) >= 0x20)
+    return (
+        cleaned.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("'", "&apos;")
+    )
+
+
+def format_junit(reports) -> str:
+    order = {"error": 0, "warning": 1, "info": 2}
+    suites = []
+    total_tests = 0
+    total_failures = 0
+    for root, findings in reports:
+        ordered = sorted(findings, key=lambda item: (order.get(item.severity, 9), item.path, item.line or 0))
+        lines = []
+        if ordered:
+            tests = len(ordered)
+            for finding in ordered:
+                location = f"{finding.path}:{finding.line}" if finding.line else finding.path
+                message = _xml_escape(finding.message)
+                body = _xml_escape(f"[{finding.severity}] {finding.check} {location}: {finding.message}")
+                lines.append(
+                    f'    <testcase classname="repo-doctor.{_xml_escape(finding.check)}" name="{_xml_escape(location)}">'
+                )
+                lines.append(f'      <failure type="{_xml_escape(finding.severity)}" message="{message}">{body}</failure>')
+                lines.append("    </testcase>")
+        else:
+            tests = 1
+            lines.append('    <testcase classname="repo-doctor" name="no findings"/>')
+        suite_name = _xml_escape(f"repo-doctor: {root.name or str(root)}")
+        suites.append(
+            f'  <testsuite name="{suite_name}" tests="{tests}" failures="{len(ordered)}" errors="0">\n'
+            + "\n".join(lines)
+            + "\n  </testsuite>"
+        )
+        total_tests += tests
+        total_failures += len(ordered)
+    head = (
+        JUNIT_HEADER
+        + "\n"
+        + f'<testsuites name="repo-doctor" tests="{total_tests}" failures="{total_failures}" errors="0">'
+    )
+    return "\n".join([head] + suites + ["</testsuites>"])
+
+
 def format_github(findings: list[Finding], root: Path) -> str:
     order = {"error": 0, "warning": 1, "info": 2}
     lines = []

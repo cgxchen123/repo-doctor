@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.17.0（已完成）
+
+- [x] `--format junit` 输出 JUnit XML，供 CI 测试报告组件直接展示
+- [x] 无发现时输出通过的 testcase，XML 特殊字符自动转义
+
 ## 0.16.0（已完成）
 
 - [x] `secrets` 的 GitHub Token 模式从 `ghp_` 扩展到 `gho_` / `ghu_` / `ghs_` / `ghr_`

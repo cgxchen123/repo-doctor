@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .checks import CHECK_DESCRIPTIONS, SEVERITY_RANK, format_github, format_markdown, format_report, format_sarif, run_all, summarize
+from .checks import CHECK_DESCRIPTIONS, SEVERITY_RANK, format_github, format_junit, format_markdown, format_report, format_sarif, run_all, summarize
 from .config import CONFIG_NAME, DEFAULT_CONFIG_TEXT, ConfigError, resolve_config
 
 
@@ -21,9 +21,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "github", "sarif"),
+        choices=("text", "json", "markdown", "github", "sarif", "junit"),
         default=None,
-        help="output format: text (default), json, markdown, github or sarif",
+        help="output format: text (default), json, markdown, github, sarif or junit",
     )
     parser.add_argument("--output", metavar="PATH", help="write the report to a file instead of standard output")
     parser.add_argument(
@@ -131,6 +131,8 @@ def main(argv=None) -> int:
         text = "\n\n".join(format_github(findings, root) for root, findings in reports)
     elif output_format == "sarif":
         text = format_sarif(reports)
+    elif output_format == "junit":
+        text = format_junit(reports)
     else:
         text = "\n\n".join(format_report(findings, root) for root, findings in reports)
     if args.output:
