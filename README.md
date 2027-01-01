@@ -1,9 +1,9 @@
 # repo-doctor
 
-一个零依赖的仓库健康检查 CLI：用一条命令扫出 README 缺章节或标题、图片缺替代文本、缺 LICENSE、社区文件缺失、Markdown 本地链接失效、代码围栏未闭合、表格列数不一致、疑似密钥泄露、合并冲突残留、文档数字过期、工作流未声明 permissions 和超大文件。
+一个零依赖的仓库健康检查 CLI：用一条命令扫出 README 缺章节或标题、图片缺替代文本、缺 LICENSE、社区文件缺失、Markdown 本地链接失效、代码围栏未闭合、表格列数不一致、疑似密钥泄露、合并冲突残留、文档数字过期、工作流未声明 permissions、工作流 action 使用可变分支和超大文件。
 
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
-- 15 类检查：必需文件、.gitignore 内容、许可证内容、社区文件、README 章节、README 标题、README 图片替代文本、本地链接、Markdown 代码围栏、Markdown 表格列数、密钥模式、合并冲突、文档数字、工作流权限、大文件
+- 16 类检查：必需文件、.gitignore 内容、许可证内容、社区文件、README 章节、README 标题、README 图片替代文本、本地链接、Markdown 代码围栏、Markdown 表格列数、密钥模式、合并冲突、文档数字、工作流权限、工作流 action 引用、大文件
 - 输出文本、`--json` 或 `--format markdown` / `github` / `sarif` / `junit` / `html` 报告，可直接接进 CI 当门禁
 - 支持 `.repo-doctor.json` 或 `pyproject.toml` 的 `[tool.repo-doctor]` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist`、`.pio` 等目录
@@ -67,8 +67,8 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit|
 
 | 字段 | 说明 |
 | --- | --- |
-| `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`markdown-fences`、`markdown-tables`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
-| `disable` | 要关闭的检查项列表，可选 `required-files`、`gitignore-content`、`license-content`、`community-files`、`readme-sections`、`readme-title`、`readme-image-alt`、`local-links`、`markdown-fences`、`markdown-tables`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`large-files`；命令行的 `--disable` 会与该列表合并 |
+| `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`markdown-fences`、`markdown-tables`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
+| `disable` | 要关闭的检查项列表，可选 `required-files`、`gitignore-content`、`license-content`、`community-files`、`readme-sections`、`readme-title`、`readme-image-alt`、`local-links`、`markdown-fences`、`markdown-tables`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`large-files`；命令行的 `--disable` 会与该列表合并 |
 | `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
 | `fail_on` | 最低失败级别，可选 `error`、`warning`、`info`；CLI 的 `--fail-on` 优先于该值 |
 | `baseline` | 基线文件路径（相对仓库根目录），等价于命令行的 `--baseline`；CLI 的 `--baseline` 优先于该值；多路径时每个仓库读取各自的配置；文件不存在或格式错误返回 2 |
@@ -140,7 +140,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install repo-doctor
-        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.34.0.tar.gz
+        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.35.0.tar.gz
       - name: Repository health
         run: repo-doctor . --format github
 ```
@@ -205,6 +205,7 @@ repo-doctor . --format html --output repo-doctor-report.html
 | `merge-conflicts` | error | 文本文件行首出现 Git 合并冲突标记（`<<<<<<< `、`||||||| `、`>>>>>>> `）时报告，精确到行号；`=======` 分隔行与行内文字不报，二进制文件跳过 |
 | `stale-counts` | error | Markdown 中的 `<!-- repo-doctor:count N "glob" -->` 标记与 glob 实际匹配的文件数不一致时报告，精确到行号；支持多个 glob（并集去重）与 `**` 递归，代码块里的标记不算 |
 | `workflow-permissions` | warning | `.github/workflows/` 下的 `*.yml` / `*.yaml` 没有声明 `permissions`（非注释行）时报告，提示补充顶层 `permissions` 块（如 `permissions: contents: read`） |
+| `workflow-action-refs` | warning | `.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `uses:` 引用可变分支（`@main`、`@master`、`@HEAD`、`@latest` 或 `@refs/heads/...`）或缺少 `@ref` 时报告，精确到行号；本地 action（`./...`）、`docker://` 与含 `${{` 表达式的引用跳过；建议固定到 tag 或 commit SHA |
 | `large-files` | warning | 单个文件超过 `--max-file-mb` 阈值 |
 
 ### 示例
@@ -257,7 +258,7 @@ $ python -m repo_doctor . --format markdown
 
 ```text
 repo_doctor/
-  checks.py     # 十五类检查、Finding 数据结构、汇总与报告格式化
+  checks.py     # 十六类检查、Finding 数据结构、汇总与报告格式化
   config.py     # .repo-doctor.json 与 pyproject.toml 配置加载与校验
   cli.py        # argparse 命令行入口
   __main__.py   # python -m repo_doctor 入口

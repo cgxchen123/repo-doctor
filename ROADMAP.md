@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.35.0（已完成）
+
+- [x] 新增 `workflow-action-refs` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `uses:` 引用可变分支（`@main`、`@master`、`@HEAD`、`@latest` 或 `@refs/heads/...`）或缺少 `@ref` 时报 warning，精确到行号；本地 action、`docker://` 与含 `${{` 表达式的引用跳过；支持 `ignore` 与 `disable`
+- [x] 新增 7 项检查测试（225 → 232），8 个本地仓库扫描保持 0 findings
+
 ## 0.34.0（已完成）
 
 - [x] 新增 `markdown-tables` 检查：Markdown 文件中的表格表头与分隔行列数不一致时报 warning，精确到表头行号；转义竖线 `\|` 不算列分隔，围栏代码块里的内容不算；支持 `ignore` 与 `disable`

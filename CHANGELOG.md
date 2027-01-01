@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.35.0] - 2027-01-02
+
+### 新增
+
+- 新增 `workflow-action-refs` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `uses:` 引用可变分支（`@main`、`@master`、`@HEAD`、`@latest` 或 `@refs/heads/...`）或缺少 `@ref` 时报 warning，精确到行号；本地 action、`docker://` 与含 `${{` 表达式的引用跳过；支持 `ignore` 与 `disable`
+- `tests/test_checks.py` 新增 7 项检查测试（225 → 232）
+
 ## [0.34.0] - 2027-01-02
 
 ### 新增

@@ -20,6 +20,7 @@ from repo_doctor.checks import (
     check_required_files,
     check_secrets,
     check_stale_counts,
+    check_workflow_action_refs,
     check_workflow_permissions,
     baseline_payload,
     extract_headings,
@@ -703,6 +704,85 @@ class LargeFileTests(RepoFixture):
         (pio / "cache.bin").write_bytes(b"x" * 2000)
         self.assertEqual(check_local_links(self.root), [])
         self.assertEqual(check_large_files(self.root, max_bytes=1000), [])
+
+
+class WorkflowActionRefTests(RepoFixture):
+    def test_tag_sha_local_and_docker_refs_pass(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    steps:\n"
+            "      - uses: actions/checkout@v7\n"
+            "      - uses: actions/setup-python@a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2\n"
+            "      - uses: ./local-action\n"
+            "      - uses: docker://alpine:3.18\n",
+        )
+        self.assertEqual(check_workflow_action_refs(self.root), [])
+
+    def test_moving_branch_ref_reported(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@main # floating\n",
+        )
+        findings = check_workflow_action_refs(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "workflow-action-refs")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, ".github/workflows/ci.yml")
+        self.assertEqual(findings[0].line, 5)
+        self.assertIn("uses a moving branch ref", findings[0].message)
+
+    def test_refs_heads_and_master_reported(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yaml",
+            "name: ci\njobs:\n  test:\n    steps:\n"
+            "      - uses: actions/checkout@refs/heads/main\n"
+            "      - uses: actions/setup-node@master\n",
+        )
+        findings = check_workflow_action_refs(self.root)
+        self.assertEqual([finding.line for finding in findings], [5, 6])
+
+    def test_missing_ref_reported(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    steps:\n      - uses: actions/checkout\n",
+        )
+        findings = check_workflow_action_refs(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("has no @ref", findings[0].message)
+        self.assertEqual(findings[0].line, 5)
+
+    def test_commented_and_expression_uses_ignored(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    steps:\n"
+            "      # - uses: actions/checkout@main\n"
+            "      - uses: owner/repo@${{ inputs.ref }}\n",
+        )
+        self.assertEqual(check_workflow_action_refs(self.root), [])
+
+    def test_ignore_pattern_skips_workflow(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@main\n",
+        )
+        self.assertEqual(check_workflow_action_refs(self.root, ignore=[".github/workflows/**"]), [])
+
+    def test_run_all_includes_and_disable_skips(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@main\n",
+        )
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("workflow-action-refs", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["workflow-action-refs"])}
+        self.assertNotIn("workflow-action-refs", checks)
 
 
 class ReportTests(RepoFixture):

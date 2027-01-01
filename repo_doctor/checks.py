@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, licenses, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions and large files."""
+"""Repository health checks for README, README title, README image alt text, licenses, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs and large files."""
 
 from __future__ import annotations
 
@@ -99,6 +99,7 @@ CHECK_DESCRIPTIONS = {
     "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
     "stale-counts": "documented file counts that no longer match the glob they describe",
     "workflow-permissions": "GitHub Actions workflows that do not declare permissions",
+    "workflow-action-refs": "GitHub Actions uses: references that point at a moving branch instead of a tag or SHA",
     "large-files": "files larger than the configured size limit",
 }
 
@@ -636,6 +637,71 @@ def check_workflow_permissions(root: Path, ignore=()) -> list[Finding]:
     return findings
 
 
+ACTION_USE_RE = re.compile(r"^\s*(?:-\s+)?uses:\s*['\"]?([^\s'\"#]+)")
+MOVING_ACTION_REFS = {"main", "master", "head", "latest"}
+
+
+def check_workflow_action_refs(root: Path, ignore=()) -> list[Finding]:
+    findings: list[Finding] = []
+    workflow_dir = root / WORKFLOW_DIR
+    if not workflow_dir.is_dir():
+        return findings
+    for path in sorted(workflow_dir.iterdir()):
+        if not path.is_file() or path.suffix.lower() not in (".yml", ".yaml"):
+            continue
+        rel = _rel(root, path)
+        if _matches_ignore(rel, ignore):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for number, line in enumerate(text.splitlines(), start=1):
+            if line.lstrip().startswith("#"):
+                continue
+            match = ACTION_USE_RE.match(line)
+            if not match:
+                continue
+            target = match.group(1)
+            if target.startswith(("./", "docker://")) or "${{" in target:
+                continue
+            if "@" not in target:
+                findings.append(
+                    Finding(
+                        "workflow-action-refs",
+                        "warning",
+                        rel,
+                        f"action reference {target} has no @ref; pin a tag or commit SHA",
+                        line=number,
+                    )
+                )
+                continue
+            name, ref = target.rsplit("@", 1)
+            if not name or not ref:
+                findings.append(
+                    Finding(
+                        "workflow-action-refs",
+                        "warning",
+                        rel,
+                        f"action reference {target} is malformed; expected owner/repo@ref",
+                        line=number,
+                    )
+                )
+                continue
+            normalized = ref.lower()
+            if normalized in MOVING_ACTION_REFS or normalized.startswith("refs/heads/"):
+                findings.append(
+                    Finding(
+                        "workflow-action-refs",
+                        "warning",
+                        rel,
+                        f"action {target} uses a moving branch ref; pin a tag or commit SHA",
+                        line=number,
+                    )
+                )
+    return findings
+
+
 def check_large_files(root: Path, max_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
@@ -679,6 +745,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_stale_counts(root, ignore=ignore))
     if "workflow-permissions" not in disabled:
         findings.extend(check_workflow_permissions(root, ignore=ignore))
+    if "workflow-action-refs" not in disabled:
+        findings.extend(check_workflow_action_refs(root, ignore=ignore))
     if "large-files" not in disabled:
         findings.extend(check_large_files(root, max_bytes=max_file_bytes, ignore=ignore))
     return findings
