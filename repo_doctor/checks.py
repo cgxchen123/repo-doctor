@@ -1,0 +1,236 @@
+"""Repository health checks for README, licenses, links, secrets and large files."""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+SKIP_DIRS = {
+    ".git",
+    ".hg",
+    ".svn",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "dist",
+    "build",
+    ".mypy_cache",
+    ".pytest_cache",
+}
+TEXT_SUFFIXES = {
+    ".md",
+    ".txt",
+    ".py",
+    ".toml",
+    ".yml",
+    ".yaml",
+    ".json",
+    ".cfg",
+    ".ini",
+    ".sh",
+    ".js",
+    ".mjs",
+    ".ts",
+    ".env",
+}
+README_NAMES = ("README.md", "README.rst", "README.txt", "README")
+LICENSE_NAMES = ("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "COPYING.md")
+CI_FILES = (".gitlab-ci.yml", "azure-pipelines.yml", ".circleci/config.yml")
+CONTRIBUTING_NAMES = ("CONTRIBUTING.md", "CONTRIBUTING.rst", "docs/CONTRIBUTING.md")
+
+SECRET_PATTERNS = (
+    ("aws-access-key", re.compile(r"AKIA[0-9A-Z]{16}")),
+    ("github-token", re.compile(r"ghp_[A-Za-z0-9]{36}")),
+    ("github-fine-grained-token", re.compile(r"github_pat_[A-Za-z0-9_]{20,}")),
+    ("slack-token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}")),
+    ("private-key-block", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----")),
+)
+
+README_SECTIONS = (
+    ("quick start", ("快速开始", "安装", "install", "quick start", "getting started")),
+    ("usage", ("用法", "使用", "usage", "how to use")),
+    ("license", ("许可证", "许可", "license", "licence")),
+    ("contributing", ("贡献", "contributing", "contribution")),
+)
+
+HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+
+
+@dataclass(frozen=True)
+class Finding:
+    check: str
+    severity: str
+    path: str
+    message: str
+    line: int | None = None
+
+    def to_dict(self) -> dict:
+        data = {"check": self.check, "severity": self.severity, "path": self.path, "message": self.message}
+        if self.line is not None:
+            data["line"] = self.line
+        return data
+
+
+def _walk_files(root: Path):
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(name for name in dirnames if name not in SKIP_DIRS)
+        for name in sorted(filenames):
+            yield Path(dirpath) / name
+
+
+def _rel(root: Path, path: Path) -> str:
+    return path.relative_to(root).as_posix()
+
+
+def _first_existing(root: Path, names) -> str | None:
+    for name in names:
+        if (root / name).is_file():
+            return name
+    return None
+
+
+def _has_ci(root: Path) -> bool:
+    workflows = root / ".github/workflows"
+    if workflows.is_dir():
+        for path in workflows.iterdir():
+            if path.is_file() and path.suffix.lower() in (".yml", ".yaml"):
+                return True
+    return any((root / name).is_file() for name in CI_FILES)
+
+
+def check_required_files(root: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    if _first_existing(root, README_NAMES) is None:
+        findings.append(Finding("required-files", "error", ".", "missing README file"))
+    if _first_existing(root, LICENSE_NAMES) is None:
+        findings.append(Finding("required-files", "error", ".", "missing LICENSE file"))
+    if not (root / ".gitignore").is_file():
+        findings.append(Finding("required-files", "warning", ".", "missing .gitignore"))
+    if not _has_ci(root):
+        findings.append(Finding("required-files", "warning", ".", "no CI configuration found"))
+    if not any((root / name).is_file() for name in CONTRIBUTING_NAMES):
+        findings.append(Finding("required-files", "info", ".", "missing CONTRIBUTING guide"))
+    return findings
+
+
+def extract_headings(text: str) -> list[str]:
+    headings: list[str] = []
+    in_fence = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        match = HEADING_RE.match(line)
+        if match:
+            headings.append(match.group(2).strip().lower())
+    return headings
+
+
+def check_readme_sections(root: Path) -> list[Finding]:
+    readme = _first_existing(root, README_NAMES)
+    if readme is None:
+        return []
+    text = (root / readme).read_text(encoding="utf-8", errors="replace")
+    headings = extract_headings(text)
+    findings: list[Finding] = []
+    for name, keywords in README_SECTIONS:
+        if not any(any(keyword in heading for keyword in keywords) for heading in headings):
+            findings.append(Finding("readme-sections", "warning", readme, f"README has no section matching: {name}"))
+    return findings
+
+
+def check_local_links(root: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    for path in _walk_files(root):
+        if path.suffix.lower() != ".md":
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for raw_target in LINK_RE.findall(line):
+                target = raw_target.strip().split()[0] if raw_target.strip() else ""
+                if not target or target.startswith(("http://", "https://", "mailto:", "#")):
+                    continue
+                target = target.split("#", 1)[0]
+                if not target:
+                    continue
+                resolved = (path.parent / target).resolve()
+                if not resolved.exists():
+                    findings.append(Finding("local-links", "error", _rel(root, path), f"broken local link: {target}", line=lineno))
+    return findings
+
+
+def _is_text_file(path: Path) -> bool:
+    return path.suffix.lower() in TEXT_SUFFIXES or path.name in (".env", ".env.example")
+
+
+def check_secrets(root: Path, max_scan_bytes: int = 1_000_000) -> list[Finding]:
+    findings: list[Finding] = []
+    for path in _walk_files(root):
+        if not _is_text_file(path):
+            continue
+        try:
+            if path.stat().st_size > max_scan_bytes:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for name, pattern in SECRET_PATTERNS:
+                if pattern.search(line):
+                    findings.append(Finding("secrets", "error", _rel(root, path), f"possible {name} committed", line=lineno))
+    return findings
+
+
+def check_large_files(root: Path, max_bytes: int = 1_000_000) -> list[Finding]:
+    findings: list[Finding] = []
+    for path in _walk_files(root):
+        try:
+            size = path.stat().st_size
+        except OSError:
+            continue
+        if size > max_bytes:
+            findings.append(Finding("large-files", "warning", _rel(root, path), f"file is {size} bytes (limit {max_bytes})"))
+    return findings
+
+
+def run_all(root: Path, max_file_bytes: int = 1_000_000) -> list[Finding]:
+    findings: list[Finding] = []
+    findings.extend(check_required_files(root))
+    findings.extend(check_readme_sections(root))
+    findings.extend(check_local_links(root))
+    findings.extend(check_secrets(root))
+    findings.extend(check_large_files(root, max_bytes=max_file_bytes))
+    return findings
+
+
+def summarize(findings: list[Finding]) -> dict:
+    counts = {"error": 0, "warning": 0, "info": 0}
+    for finding in findings:
+        counts[finding.severity] = counts.get(finding.severity, 0) + 1
+    counts["total"] = len(findings)
+    return counts
+
+
+def format_report(findings: list[Finding], root: Path) -> str:
+    summary = summarize(findings)
+    lines = [
+        f"repo-doctor: {root}",
+        f"summary: {summary['error']} error(s), {summary['warning']} warning(s), {summary['info']} info, {summary['total']} total",
+    ]
+    order = {"error": 0, "warning": 1, "info": 2}
+    for finding in sorted(findings, key=lambda item: (order.get(item.severity, 9), item.path, item.line or 0)):
+        location = f"{finding.path}:{finding.line}" if finding.line else finding.path
+        lines.append(f"[{finding.severity}] {finding.check} {location}: {finding.message}")
+    if not findings:
+        lines.append("no findings - repository looks healthy")
+    return "\n".join(lines)

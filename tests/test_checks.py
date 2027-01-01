@@ -1,0 +1,222 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from repo_doctor.checks import (
+    Finding,
+    check_large_files,
+    check_local_links,
+    check_readme_sections,
+    check_required_files,
+    check_secrets,
+    extract_headings,
+    format_report,
+    run_all,
+    summarize,
+)
+
+
+def write(root: Path, rel: str, content: str) -> Path:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+GOOD_README = (
+    "# demo\n\n"
+    "## 快速开始\n\n安装说明\n\n"
+    "## 用法\n\n用法说明\n\n"
+    "## 贡献\n\n贡献说明\n\n"
+    "## 许可证\n\nMIT\n"
+)
+
+
+class RepoFixture(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def make_healthy(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "LICENSE", "MIT License\n")
+        write(self.root, ".gitignore", "__pycache__/\n")
+        write(self.root, "CONTRIBUTING.md", "contributing\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+
+
+class RequiredFilesTests(RepoFixture):
+    def test_healthy_repo_has_no_findings(self):
+        self.make_healthy()
+        self.assertEqual(check_required_files(self.root), [])
+        self.assertEqual(check_readme_sections(self.root), [])
+        self.assertEqual(check_local_links(self.root), [])
+        self.assertEqual(check_secrets(self.root), [])
+        self.assertEqual(check_large_files(self.root), [])
+        self.assertEqual(run_all(self.root), [])
+
+    def test_missing_readme_is_error(self):
+        self.make_healthy()
+        (self.root / "README.md").unlink()
+        findings = check_required_files(self.root)
+        self.assertIn(("error", "missing README file"), [(f.severity, f.message) for f in findings])
+
+    def test_missing_license_is_error(self):
+        self.make_healthy()
+        (self.root / "LICENSE").unlink()
+        findings = check_required_files(self.root)
+        self.assertTrue(any(f.severity == "error" and "LICENSE" in f.message for f in findings))
+
+    def test_missing_gitignore_is_warning(self):
+        self.make_healthy()
+        (self.root / ".gitignore").unlink()
+        findings = check_required_files(self.root)
+        self.assertTrue(any(f.severity == "warning" and ".gitignore" in f.message for f in findings))
+
+    def test_missing_ci_is_warning(self):
+        self.make_healthy()
+        (self.root / ".github/workflows/ci.yml").unlink()
+        findings = check_required_files(self.root)
+        self.assertTrue(any(f.severity == "warning" and "CI" in f.message for f in findings))
+
+    def test_missing_contributing_is_info(self):
+        self.make_healthy()
+        (self.root / "CONTRIBUTING.md").unlink()
+        findings = check_required_files(self.root)
+        self.assertTrue(any(f.severity == "info" and "CONTRIBUTING" in f.message for f in findings))
+
+
+class ReadmeSectionTests(RepoFixture):
+    def test_missing_usage_section(self):
+        write(self.root, "README.md", "# demo\n\n## 快速开始\n\n## 贡献\n\n## 许可证\n")
+        findings = check_readme_sections(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("usage", findings[0].message)
+
+    def test_missing_contributing_section(self):
+        write(self.root, "README.md", "# demo\n\n## Quick Start\n\n## Usage\n\n## License\n")
+        findings = check_readme_sections(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("contributing", findings[0].message)
+
+    def test_headings_inside_code_fence_ignored(self):
+        text = "## Real\n```\n## Fake\n```\n## After\n"
+        self.assertEqual(extract_headings(text), ["real", "after"])
+
+    def test_missing_readme_returns_no_section_findings(self):
+        self.assertEqual(check_readme_sections(self.root), [])
+
+
+class LocalLinkTests(RepoFixture):
+    def test_valid_local_link(self):
+        write(self.root, "docs/guide.md", "# guide\n")
+        write(self.root, "README.md", "see [guide](docs/guide.md)\n")
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_broken_local_link_reports_line(self):
+        write(self.root, "README.md", "intro\nsee [guide](docs/missing.md)\n")
+        findings = check_local_links(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].severity, "error")
+        self.assertEqual(findings[0].line, 2)
+        self.assertIn("docs/missing.md", findings[0].message)
+
+    def test_external_and_anchor_links_ignored(self):
+        write(self.root, "README.md", "[a](https://example.com) [b](mailto:hi@example.com) [c](#section)\n")
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_link_with_anchor_checks_file_part(self):
+        write(self.root, "docs/guide.md", "# guide\n")
+        write(self.root, "README.md", "[ok](docs/guide.md#part) [bad](docs/other.md#part)\n")
+        findings = check_local_links(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("docs/other.md", findings[0].message)
+
+    def test_non_markdown_files_not_scanned_for_links(self):
+        write(self.root, "notes.txt", "[bad](missing.md)\n")
+        self.assertEqual(check_local_links(self.root), [])
+
+
+class SecretTests(RepoFixture):
+    def test_aws_access_key_detected(self):
+        write(self.root, "config.txt", "key = " + "AKIA" + "ABCDEFGHIJKLMNOP" + "\n")
+        findings = check_secrets(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("aws-access-key", findings[0].message)
+        self.assertEqual(findings[0].line, 1)
+
+    def test_github_token_detected(self):
+        write(self.root, "notes.md", "token: " + "ghp_" + "a" * 36 + "\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("github-token" in f.message for f in findings))
+
+    def test_private_key_block_detected(self):
+        write(self.root, "key.txt", "-----BEGIN RSA " + "PRIVATE KEY-----\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("private-key-block" in f.message for f in findings))
+
+    def test_binary_files_skipped(self):
+        (self.root / "image.png").write_bytes(b"AKIA" + b"ABCDEFGHIJKLMNOP")
+        self.assertEqual(check_secrets(self.root), [])
+
+    def test_skipped_directories(self):
+        write(self.root, ".git/config", "AKIA" + "ABCDEFGHIJKLMNOP" + "\n")
+        self.assertEqual(check_secrets(self.root), [])
+
+    def test_plain_text_is_not_flagged(self):
+        write(self.root, "README.md", "no secrets here\n")
+        self.assertEqual(check_secrets(self.root), [])
+
+
+class LargeFileTests(RepoFixture):
+    def test_large_file_flagged(self):
+        (self.root / "big.bin").write_bytes(b"x" * 2000)
+        findings = check_large_files(self.root, max_bytes=1000)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertIn("2000 bytes", findings[0].message)
+
+    def test_small_file_not_flagged(self):
+        (self.root / "small.bin").write_bytes(b"x" * 500)
+        self.assertEqual(check_large_files(self.root, max_bytes=1000), [])
+
+
+class ReportTests(RepoFixture):
+    def test_summarize_counts(self):
+        findings = [
+            Finding("a", "error", "x", "m1"),
+            Finding("b", "warning", "y", "m2"),
+            Finding("c", "warning", "z", "m3"),
+            Finding("d", "info", ".", "m4"),
+        ]
+        self.assertEqual(summarize(findings), {"error": 1, "warning": 2, "info": 1, "total": 4})
+
+    def test_format_report_lists_findings(self):
+        findings = [Finding("local-links", "error", "README.md", "broken local link: docs/x.md", line=3)]
+        report = format_report(findings, self.root)
+        self.assertIn("1 error(s), 0 warning(s)", report)
+        self.assertIn("[error] local-links README.md:3: broken local link: docs/x.md", report)
+
+    def test_format_report_empty(self):
+        report = format_report([], self.root)
+        self.assertIn("no findings", report)
+
+    def test_finding_to_dict_includes_line(self):
+        finding = Finding("secrets", "error", "a.txt", "possible github-token committed", line=7)
+        self.assertEqual(finding.to_dict()["line"], 7)
+        self.assertNotIn("line", Finding("secrets", "error", "a.txt", "x").to_dict())
+
+    def test_run_all_collects_everything(self):
+        write(self.root, "README.md", "# demo\n\n[bad](missing.md)\n")
+        findings = run_all(self.root)
+        checks = {finding.check for finding in findings}
+        self.assertIn("required-files", checks)
+        self.assertIn("readme-sections", checks)
+        self.assertIn("local-links", checks)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,17 @@
+# Changelog
+
+本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+
+## [0.1.0] - 2027-01-01
+
+### 新增
+
+- 仓库健康检查核心（`repo_doctor/checks.py`）：
+  - `required-files`：检查 README、LICENSE、`.gitignore`、CI 配置、CONTRIBUTING
+  - `readme-sections`：检查 README 的快速开始、用法、贡献、许可证章节（支持中英文标题，忽略代码块内的标题）
+  - `local-links`：扫描 Markdown 中的本地链接，报告失效链接及行号
+  - `secrets`：扫描文本文件中的 AWS Access Key、GitHub Token、Slack Token 和私钥块
+  - `large-files`：检查超过阈值的大文件
+- 命令行入口（`repo_doctor/cli.py`）：`path`、`--json`、`--max-file-mb`、`--exit-zero`、`--version`
+- 单元测试（`tests/`）：覆盖全部检查项、报告格式化与 CLI 退出码
+- GitHub Actions CI：Python 3.10–3.13 矩阵运行测试并自检本仓库
