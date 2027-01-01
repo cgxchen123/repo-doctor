@@ -387,6 +387,21 @@ class SecretTests(RepoFixture):
         findings = check_secrets(self.root)
         self.assertTrue(any("anthropic-api-key" in f.message for f in findings))
 
+    def test_openai_project_key_detected(self):
+        write(self.root, "notes.md", "key: " + "sk-" + "proj-" + "a" * 24 + "\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("openai-api-key" in f.message for f in findings))
+
+    def test_pypi_token_detected(self):
+        write(self.root, "notes.md", "token: " + "pypi-" + "b" * 24 + "\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("pypi-token" in f.message for f in findings))
+
+    def test_huggingface_token_detected(self):
+        write(self.root, "notes.md", "token: " + "hf_" + "c" * 24 + "\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("huggingface-token" in f.message for f in findings))
+
     def test_discord_webhook_detected(self):
         write(
             self.root,

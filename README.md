@@ -140,7 +140,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install repo-doctor
-        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.27.0.tar.gz
+        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.28.0.tar.gz
       - name: Repository health
         run: repo-doctor . --format github
 ```
@@ -196,7 +196,7 @@ repo-doctor . --format html --output repo-doctor-report.html
 | `community-files` | info | 缺 `SECURITY.md`（`docs/SECURITY.md` 也算）、`.github/ISSUE_TEMPLATE/` 不存在或为空、缺 `.github/dependabot.yml`（`.yaml` 也算）时各报一条 info |
 | `readme-sections` | warning | README 缺少「快速开始 / 用法 / 贡献 / 许可证」对应章节（中英文标题均可识别，围栏代码块里的标题不算） |
 | `local-links` | error | Markdown 里指向本地文件的链接找不到目标，报告精确到行号；扫描 `.md` 与 `.markdown` 文件，支持行内链接、引用式定义（`[label]: path`）与 HTML 标签里的 `href` / `src`（`a`、`img`、`source`、`video`、`audio`、`iframe`，单双引号均可）；`http(s)`、`mailto`、`tel`、`data`、`javascript`、`//` 与 `#锚点` 会跳过，围栏代码块与行内代码里的内容不算 |
-| `secrets` | error | 文本文件中出现疑似 AWS Access Key、Google API Key（`AIza`）、Stripe live secret/restricted key（`sk_live_` / `rk_live_`）、Anthropic API Key（`sk-ant-`）、GitHub Token（`ghp_` / `gho_` / `ghu_` / `ghs_` / `ghr_` / `github_pat_`）、GitLab Token（`glpat-`）、npm Token（`npm_`）、Slack Token（`xoxb-` 等）、Slack / Discord Webhook URL 或私钥块开头 |
+| `secrets` | error | 文本文件中出现疑似 AWS Access Key、Google API Key（`AIza`）、Stripe live secret/restricted key（`sk_live_` / `rk_live_`）、Anthropic API Key（`sk-ant-`）、OpenAI project key（`sk-proj-`）、GitHub Token（`ghp_` / `gho_` / `ghu_` / `ghs_` / `ghr_` / `github_pat_`）、GitLab Token（`glpat-`）、npm Token（`npm_`）、PyPI Token（`pypi-`）、Hugging Face Token（`hf_`）、Slack Token（`xoxb-` 等）、Slack / Discord Webhook URL 或私钥块开头 |
 | `merge-conflicts` | error | 文本文件行首出现 Git 合并冲突标记（`<<<<<<< `、`||||||| `、`>>>>>>> `）时报告，精确到行号；`=======` 分隔行与行内文字不报，二进制文件跳过 |
 | `stale-counts` | error | Markdown 中的 `<!-- repo-doctor:count N "glob" -->` 标记与 glob 实际匹配的文件数不一致时报告，精确到行号；支持多个 glob（并集去重）与 `**` 递归，代码块里的标记不算 |
 | `workflow-permissions` | warning | `.github/workflows/` 下的 `*.yml` / `*.yaml` 没有声明 `permissions`（非注释行）时报告，提示补充顶层 `permissions` 块（如 `permissions: contents: read`） |

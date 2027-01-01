@@ -65,6 +65,9 @@ SECRET_PATTERNS = (
     ("google-api-key", re.compile(r"AIza[0-9A-Za-z_-]{35}")),
     ("stripe-secret-key", re.compile(r"(?:sk|rk)_live_[0-9A-Za-z]{20,}")),
     ("anthropic-api-key", re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}")),
+    ("openai-api-key", re.compile(r"sk-proj-[A-Za-z0-9_-]{20,}")),
+    ("pypi-token", re.compile(r"pypi-[A-Za-z0-9_-]{20,}")),
+    ("huggingface-token", re.compile(r"hf_[A-Za-z0-9]{20,}")),
     ("private-key-block", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----")),
 )
 
@@ -86,7 +89,7 @@ CHECK_DESCRIPTIONS = {
     "community-files": "security policy, issue templates and dependabot configuration presence",
     "readme-sections": "README sections: quick start, usage, license, contributing",
     "local-links": "broken local Markdown links (inline links and reference definitions)",
-    "secrets": "possible AWS/Google/Stripe/Anthropic keys, GitHub/GitLab/npm/Slack tokens, Slack/Discord webhooks and private key blocks",
+    "secrets": "possible AWS/Google/Stripe/Anthropic/OpenAI keys, GitHub/GitLab/npm/PyPI/Hugging Face/Slack tokens, Slack/Discord webhooks and private key blocks",
     "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
     "stale-counts": "documented file counts that no longer match the glob they describe",
     "workflow-permissions": "GitHub Actions workflows that do not declare permissions",

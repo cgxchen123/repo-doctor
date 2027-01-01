@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.28.0] - 2027-01-01
+
+### 新增
+
+- `secrets` 检查扩展：新增 OpenAI project key（`sk-proj-`）、PyPI API token（`pypi-`）与 Hugging Face token（`hf_`）模式
+- `tests/test_checks.py` 新增 3 项密钥检测测试（192 → 195）
+
 ## [0.27.0] - 2027-01-01
 
 ### 新增

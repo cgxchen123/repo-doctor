@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.28.0（已完成）
+
+- [x] `secrets` 新增 OpenAI project key（`sk-proj-`）、PyPI token（`pypi-`）与 Hugging Face token（`hf_`）模式
+- [x] 新增 3 项检测测试（192 → 195），8 个本地仓库扫描保持 0 findings（无误报）
+
 ## 0.27.0（已完成）
 
 - [x] 新增 `license-content` 检查：LICENSE 文件为空或不含可识别许可证声明时报 warning，缺 LICENSE 仍由 `required-files` 报 error
