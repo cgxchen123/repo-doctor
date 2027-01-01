@@ -314,3 +314,25 @@ def format_report(findings: list[Finding], root: Path) -> str:
     if not findings:
         lines.append("no findings - repository looks healthy")
     return "\n".join(lines)
+
+
+def format_markdown(findings: list[Finding], root: Path) -> str:
+    summary = summarize(findings)
+    lines = [
+        "## repo-doctor report",
+        "",
+        f"- Root: `{root}`",
+        f"- Summary: {summary['error']} error(s), {summary['warning']} warning(s), {summary['info']} info, {summary['total']} total",
+        "",
+    ]
+    if not findings:
+        lines.append("No findings - repository looks healthy.")
+        return "\n".join(lines)
+    order = {"error": 0, "warning": 1, "info": 2}
+    lines.append("| Severity | Check | Location | Message |")
+    lines.append("| --- | --- | --- | --- |")
+    for finding in sorted(findings, key=lambda item: (order.get(item.severity, 9), item.path, item.line or 0)):
+        location = f"{finding.path}:{finding.line}" if finding.line else finding.path
+        message = finding.message.replace("|", "\\|")
+        lines.append(f"| {finding.severity} | {finding.check} | `{location}` | {message} |")
+    return "\n".join(lines)

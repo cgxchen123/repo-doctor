@@ -4,7 +4,7 @@
 
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
 - 5 类检查：必需文件、README 章节、本地链接、密钥模式、大文件
-- 输出人类可读报告或 `--json`，可直接接进 CI 当门禁
+- 输出文本、`--json` 或 `--format markdown` 报告，可直接接进 CI 当门禁
 - 支持 `.repo-doctor.json` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist` 等目录
 
@@ -28,13 +28,14 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path] [--json] [--max-file-mb N] [--config PATH] [--exit-zero] [--version]
+repo-doctor [path] [--json] [--format text|json|markdown] [--max-file-mb N] [--config PATH] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
 | --- | --- |
 | `path` | 要检查的仓库目录，默认当前目录 `.` |
-| `--json` | 输出 JSON（含 `root`、`summary`、`findings`） |
+| `--json` | 输出 JSON（含 `root`、`summary`、`findings`），等价于 `--format json` |
+| `--format` | 输出格式：`text`（默认）、`json` 或 `markdown` |
 | `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
 | `--config` | 指定配置文件路径，默认读取仓库根目录的 `.repo-doctor.json` |
 | `--exit-zero` | 即使发现 error 也返回退出码 0 |
@@ -81,6 +82,20 @@ summary: 1 error(s), 1 warning(s), 1 info, 3 total
 [error] local-links README.md:12: broken local link: docs/setup.md
 [warning] required-files .: no CI configuration found
 [info] required-files .: missing CONTRIBUTING guide
+```
+
+需要贴进 issue 或 pull request 评论时，用 Markdown 表格输出：
+
+```text
+$ python -m repo_doctor . --format markdown
+## repo-doctor report
+
+- Root: `C:\src\my-repo`
+- Summary: 1 error(s), 0 warning(s), 0 info, 1 total
+
+| Severity | Check | Location | Message |
+| --- | --- | --- | --- |
+| error | local-links | `README.md:12` | broken local link: docs/setup.md |
 ```
 
 在 CI 里当作门禁：

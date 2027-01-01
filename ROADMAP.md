@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.3.0（已完成）
+
+- [x] `--format markdown` 输出 Markdown 表格报告，消息中的 `|` 自动转义
+- [x] `--format {text,json,markdown}` 统一输出格式选择，`--json` 保留兼容
+
 ## 0.2.0（已完成）
 
 - [x] `.repo-doctor.json` 配置文件：`ignore` 路径模式、`disable` 检查项、`max_file_mb` 阈值
@@ -19,6 +24,5 @@
 
 ## 下一步
 
-- [ ] 支持 `--format markdown`，方便直接贴进 issue 或 PR 评论
 - [ ] 增加 README 中过期数字检查（如「N 篇文章」与实际文件数不一致）
 - [ ] 发布到 PyPI，提供 `pipx install repo-doctor`

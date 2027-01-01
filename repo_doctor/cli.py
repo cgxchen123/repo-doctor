@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .checks import format_report, run_all, summarize
+from .checks import format_markdown, format_report, run_all, summarize
 from .config import ConfigError, resolve_config
 
 
@@ -19,6 +19,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("path", nargs="?", default=".", help="repository directory to check (default: current directory)")
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
+    parser.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default=None,
+        help="output format: text (default), json or markdown",
+    )
     parser.add_argument(
         "--max-file-mb",
         type=float,
@@ -51,13 +57,16 @@ def main(argv=None) -> int:
         return 2
     max_bytes = int(max_file_mb * 1024 * 1024)
     findings = run_all(root, max_file_bytes=max_bytes, ignore=config.ignore, disabled=config.disable)
-    if args.json:
+    output_format = "json" if args.json else (args.format or "text")
+    if output_format == "json":
         payload = {
             "root": str(root),
             "summary": summarize(findings),
             "findings": [finding.to_dict() for finding in findings],
         }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
+    elif output_format == "markdown":
+        print(format_markdown(findings, root))
     else:
         print(format_report(findings, root))
     if args.exit_zero:

@@ -82,6 +82,36 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("--max-file-mb", err)
 
+    def test_markdown_format_lists_findings(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--format", "markdown"])
+        self.assertEqual(code, 1)
+        self.assertIn("## repo-doctor report", out)
+        self.assertIn("| Severity | Check | Location | Message |", out)
+        self.assertIn("| error | local-links |", out)
+        self.assertIn("broken local link: missing.md", out)
+
+    def test_markdown_format_no_findings(self):
+        self.make_healthy()
+        code, out, _ = self.run_cli([str(self.root), "--format", "markdown"])
+        self.assertEqual(code, 0)
+        self.assertIn("No findings - repository looks healthy.", out)
+
+    def test_markdown_format_escapes_pipe(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](a|b.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--format", "markdown"])
+        self.assertEqual(code, 1)
+        self.assertIn("a\\|b.md", out)
+
+    def test_format_json_equals_json_flag(self):
+        self.make_healthy()
+        code, out, _ = self.run_cli([str(self.root), "--format", "json"])
+        self.assertEqual(code, 0)
+        payload = json.loads(out)
+        self.assertEqual(payload["summary"]["total"], 0)
+
     def test_version_exits_zero(self):
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):

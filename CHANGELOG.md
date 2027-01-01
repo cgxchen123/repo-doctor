@@ -2,6 +2,14 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.3.0] - 2027-01-01
+
+### 新增
+
+- `--format {text,json,markdown}` 输出格式选项：`markdown` 输出带 `Severity / Check / Location / Message` 表头的 Markdown 表格，消息中的 `|` 自动转义，方便贴进 issue 或 pull request 评论
+- `format_markdown(findings, root)` 报告格式化函数；无发现时输出 `No findings - repository looks healthy.`
+- `--json` 保留为 `--format json` 的等价写法
+
 ## [0.2.0] - 2027-01-01
 
 ### 新增
