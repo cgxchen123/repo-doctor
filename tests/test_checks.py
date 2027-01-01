@@ -6,6 +6,7 @@ from xml.etree import ElementTree
 
 from repo_doctor.checks import (
     Finding,
+    check_gitignore_content,
     check_large_files,
     check_license_content,
     check_local_links,
@@ -152,6 +153,29 @@ class RequiredFilesTests(RepoFixture):
         (self.root / "CONTRIBUTING.md").unlink()
         findings = check_required_files(self.root)
         self.assertTrue(any(f.severity == "info" and "CONTRIBUTING" in f.message for f in findings))
+
+
+class GitignoreContentTests(RepoFixture):
+    def test_patterns_pass(self):
+        write(self.root, ".gitignore", "__pycache__/\n*.pyc\n")
+        self.assertEqual(check_gitignore_content(self.root), [])
+
+    def test_comments_only_reported(self):
+        write(self.root, ".gitignore", "# build output\n\n")
+        findings = check_gitignore_content(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "gitignore-content")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].message, ".gitignore has no patterns")
+
+    def test_empty_file_reported(self):
+        write(self.root, ".gitignore", "")
+        findings = check_gitignore_content(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].message, ".gitignore has no patterns")
+
+    def test_missing_gitignore_not_reported(self):
+        self.assertEqual(check_gitignore_content(self.root), [])
 
 
 class LicenseContentTests(RepoFixture):

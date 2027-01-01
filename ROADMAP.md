@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.31.0（已完成）
+
+- [x] 新增 `gitignore-content` 检查：`.gitignore` 只有空行或注释、没有任何有效模式时报 warning，缺 `.gitignore` 仍由 `required-files` 报 warning
+- [x] 新增 4 项检查测试（203 → 207），8 个本地仓库扫描保持 0 findings
+
 ## 0.30.1（已完成）
 
 - [x] 修复 `readme-sections` 与 `readme-title` 对 `README.rst` / `README.txt` / `README` 的误报：只对 Markdown README（`README.md`）生效

@@ -85,6 +85,7 @@ SARIF_LEVELS = {"error": "error", "warning": "warning", "info": "note"}
 
 CHECK_DESCRIPTIONS = {
     "required-files": "README, LICENSE, .gitignore, CI configuration and CONTRIBUTING presence",
+    "gitignore-content": ".gitignore content: empty or comments only",
     "license-content": "license file content: empty or unrecognized license statement",
     "community-files": "security policy, issue templates and dependabot configuration presence",
     "readme-sections": "README sections: quick start, usage, license, contributing",
@@ -252,6 +253,24 @@ def check_required_files(root: Path) -> list[Finding]:
     if not any((root / name).is_file() for name in CONTRIBUTING_NAMES):
         findings.append(Finding("required-files", "info", ".", "missing CONTRIBUTING guide"))
     return findings
+
+
+def check_gitignore_content(root: Path) -> list[Finding]:
+    path = root / ".gitignore"
+    if not path.is_file():
+        return []
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    patterns = [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    if not patterns:
+        return [Finding("gitignore-content", "warning", ".gitignore", ".gitignore has no patterns")]
+    return []
 
 
 def check_license_content(root: Path) -> list[Finding]:
@@ -503,6 +522,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
     disabled = set(disabled)
     if "required-files" not in disabled:
         findings.extend(check_required_files(root))
+    if "gitignore-content" not in disabled:
+        findings.extend(check_gitignore_content(root))
     if "license-content" not in disabled:
         findings.extend(check_license_content(root))
     if "community-files" not in disabled:

@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.31.0] - 2027-01-01
+
+### 新增
+
+- 新增 `gitignore-content` 检查：`.gitignore` 存在但只有空行或 `#` 注释（没有任何有效模式）时报 warning；缺 `.gitignore` 仍由 `required-files` 报 warning
+- `tests/test_checks.py` 新增 4 项检查测试（203 → 207）
+
 ## [0.30.1] - 2027-01-01
 
 ### 修复
