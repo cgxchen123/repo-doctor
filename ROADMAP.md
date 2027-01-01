@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.29.0（已完成）
+
+- [x] 新增 `readme-title` 检查：README 第一个非空行不是一级标题时报 warning，缺 README 仍由 `required-files` 报 error
+- [x] 新增 4 项检查测试（195 → 199），8 个本地仓库扫描保持 0 findings
+
 ## 0.28.0（已完成）
 
 - [x] `secrets` 新增 OpenAI project key（`sk-proj-`）、PyPI token（`pypi-`）与 Hugging Face token（`hf_`）模式

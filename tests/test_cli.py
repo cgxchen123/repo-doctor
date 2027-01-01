@@ -122,7 +122,7 @@ class CliTests(unittest.TestCase):
     def test_list_checks_lists_all_names(self):
         code, out, _ = self.run_cli(["--list-checks"])
         self.assertEqual(code, 0)
-        for name in ("required-files", "readme-sections", "local-links", "secrets", "merge-conflicts", "stale-counts", "large-files"):
+        for name in ("required-files", "readme-sections", "readme-title", "local-links", "secrets", "merge-conflicts", "stale-counts", "large-files"):
             self.assertIn(name, out)
 
     def test_stale_count_reported_as_error(self):

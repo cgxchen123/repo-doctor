@@ -12,6 +12,7 @@ from repo_doctor.checks import (
     check_community_files,
     check_merge_conflicts,
     check_readme_sections,
+    check_readme_title,
     check_required_files,
     check_secrets,
     check_stale_counts,
@@ -200,6 +201,29 @@ class ReadmeSectionTests(RepoFixture):
 
     def test_missing_readme_returns_no_section_findings(self):
         self.assertEqual(check_readme_sections(self.root), [])
+
+
+class ReadmeTitleTests(RepoFixture):
+    def test_missing_h1_reports_warning(self):
+        write(self.root, "README.md", "## demo\n\n## 快速开始\n")
+        findings = check_readme_title(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "readme-title")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertIn("does not start with an H1 title", findings[0].message)
+
+    def test_starts_with_h1_passes(self):
+        write(self.root, "README.md", "# demo\n\n## 用法\n")
+        self.assertEqual(check_readme_title(self.root), [])
+
+    def test_h1_after_body_reports_warning(self):
+        write(self.root, "README.md", "intro paragraph\n\n# demo\n")
+        findings = check_readme_title(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("does not start with an H1 title", findings[0].message)
+
+    def test_missing_readme_returns_no_findings(self):
+        self.assertEqual(check_readme_title(self.root), [])
 
 
 class LocalLinkTests(RepoFixture):

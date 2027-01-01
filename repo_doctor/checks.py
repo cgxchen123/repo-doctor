@@ -1,4 +1,4 @@
-"""Repository health checks for README, licenses, community files, links, secrets, merge conflicts, stale counts, workflow permissions and large files."""
+"""Repository health checks for README, README title, licenses, community files, links, secrets, merge conflicts, stale counts, workflow permissions and large files."""
 
 from __future__ import annotations
 
@@ -88,6 +88,7 @@ CHECK_DESCRIPTIONS = {
     "license-content": "license file content: empty or unrecognized license statement",
     "community-files": "security policy, issue templates and dependabot configuration presence",
     "readme-sections": "README sections: quick start, usage, license, contributing",
+    "readme-title": "README starts with an H1 title",
     "local-links": "broken local Markdown links (inline links and reference definitions)",
     "secrets": "possible AWS/Google/Stripe/Anthropic/OpenAI keys, GitHub/GitLab/npm/PyPI/Hugging Face/Slack tokens, Slack/Discord webhooks and private key blocks",
     "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
@@ -303,6 +304,18 @@ def check_readme_sections(root: Path) -> list[Finding]:
     return findings
 
 
+def check_readme_title(root: Path) -> list[Finding]:
+    readme = _first_existing(root, README_NAMES)
+    if readme is None:
+        return []
+    text = (root / readme).read_text(encoding="utf-8", errors="replace")
+    first = next((line.strip() for _, line in _iter_non_fence_lines(text) if line.strip()), "")
+    match = HEADING_RE.match(first)
+    if match is None or len(match.group(1)) != 1:
+        return [Finding("readme-title", "warning", readme, "README does not start with an H1 title")]
+    return []
+
+
 def _local_target(raw_target: str) -> str | None:
     target = raw_target.strip()
     if target.startswith("<") and ">" in target:
@@ -496,6 +509,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_community_files(root))
     if "readme-sections" not in disabled:
         findings.extend(check_readme_sections(root))
+    if "readme-title" not in disabled:
+        findings.extend(check_readme_title(root))
     if "local-links" not in disabled:
         findings.extend(check_local_links(root, ignore))
     if "secrets" not in disabled:

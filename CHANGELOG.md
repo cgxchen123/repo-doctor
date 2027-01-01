@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.29.0] - 2027-01-01
+
+### 新增
+
+- 新增 `readme-title` 检查：README 第一个非空行不是一级标题（`# 标题`）时报告 warning；缺 README 仍由 `required-files` 报 error
+- `tests/test_checks.py` 新增 4 项检查测试（195 → 199）
+
 ## [0.28.0] - 2027-01-01
 
 ### 新增
