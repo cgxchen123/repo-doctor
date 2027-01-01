@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.4.0（已完成）
+
+- [x] `local-links` 支持引用式链接定义（`[label]: path`）检查，支持 `<path>` 与可选标题
+- [x] 行内链接与引用定义共用 `_local_target` 解析逻辑
+
 ## 0.3.0（已完成）
 
 - [x] `--format markdown` 输出 Markdown 表格报告，消息中的 `|` 自动转义

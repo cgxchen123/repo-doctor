@@ -69,7 +69,7 @@ repo-doctor [path] [--json] [--format text|json|markdown] [--max-file-mb N] [--c
 | --- | --- | --- |
 | `required-files` | error / warning / info | 缺 README、LICENSE 报 error；缺 `.gitignore`、CI 配置报 warning；缺 CONTRIBUTING 报 info |
 | `readme-sections` | warning | README 缺少「快速开始 / 用法 / 贡献 / 许可证」对应章节（中英文标题均可识别，围栏代码块里的标题不算） |
-| `local-links` | error | Markdown 里指向本地文件的链接找不到目标，报告精确到行号；`http(s)`、`mailto`、`#锚点` 会跳过，围栏代码块与行内代码里的内容不算 |
+| `local-links` | error | Markdown 里指向本地文件的链接找不到目标，报告精确到行号；支持行内链接与引用式定义（`[label]: path`），`http(s)`、`mailto`、`#锚点` 会跳过，围栏代码块与行内代码里的内容不算 |
 | `secrets` | error | 文本文件中出现疑似 AWS Access Key、GitHub Token、Slack Token 或私钥块开头 |
 | `large-files` | warning | 单个文件超过 `--max-file-mb` 阈值 |
 

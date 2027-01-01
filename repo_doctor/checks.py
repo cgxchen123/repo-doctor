@@ -65,6 +65,7 @@ README_SECTIONS = (
 
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+LINK_DEF_RE = re.compile(r"^\s{0,3}\[([^\]]+)\]:\s*(\S+)")
 FENCE_RE = re.compile(r"^(```+|~~~+)")
 
 
@@ -220,6 +221,18 @@ def check_readme_sections(root: Path) -> list[Finding]:
     return findings
 
 
+def _local_target(raw_target: str) -> str | None:
+    target = raw_target.strip()
+    if target.startswith("<") and ">" in target:
+        target = target[1 : target.index(">")]
+    else:
+        target = target.split()[0] if target else ""
+    if not target or target.startswith(("http://", "https://", "mailto:", "#")):
+        return None
+    target = target.split("#", 1)[0]
+    return target or None
+
+
 def check_local_links(root: Path, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
@@ -230,11 +243,13 @@ def check_local_links(root: Path, ignore=()) -> list[Finding]:
         except (UnicodeDecodeError, OSError):
             continue
         for lineno, raw_line in _iter_non_fence_lines(text):
-            for raw_target in LINK_RE.findall(_strip_inline_code(raw_line)):
-                target = raw_target.strip().split()[0] if raw_target.strip() else ""
-                if not target or target.startswith(("http://", "https://", "mailto:", "#")):
-                    continue
-                target = target.split("#", 1)[0]
+            line = _strip_inline_code(raw_line)
+            targets = list(LINK_RE.findall(line))
+            definition = LINK_DEF_RE.match(line)
+            if definition:
+                targets.append(definition.group(2))
+            for raw_target in targets:
+                target = _local_target(raw_target)
                 if not target:
                     continue
                 resolved = (path.parent / target).resolve()

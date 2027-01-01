@@ -167,6 +167,33 @@ class LocalLinkTests(RepoFixture):
         write(self.root, "README.md", "use ` ``` ` then `[x](missing.md)`\n")
         self.assertEqual(check_local_links(self.root), [])
 
+    def test_reference_style_definition_valid(self):
+        write(self.root, "docs/guide.md", "# guide\n")
+        write(self.root, "README.md", "see [guide][g]\n\n[g]: docs/guide.md\n")
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_reference_style_definition_broken(self):
+        write(self.root, "README.md", "see [guide][g]\n\n[g]: docs/missing.md\n")
+        findings = check_local_links(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("docs/missing.md", findings[0].message)
+        self.assertEqual(findings[0].line, 3)
+
+    def test_reference_definition_with_title_and_angle_brackets(self):
+        write(self.root, "docs/guide.md", "# guide\n")
+        write(self.root, "README.md", '[g]: <docs/guide.md> "Guide"\n[h]: <docs/other.md> "Other"\n')
+        findings = check_local_links(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("docs/other.md", findings[0].message)
+
+    def test_reference_definition_external_ignored(self):
+        write(self.root, "README.md", "[site]: https://example.com\n[anchor]: #section\n")
+        self.assertEqual(check_local_links(self.root), [])
+
+    def test_reference_definition_inside_code_block_ignored(self):
+        write(self.root, "README.md", "```\n[g]: missing.md\n```\n")
+        self.assertEqual(check_local_links(self.root), [])
+
 
 class SecretTests(RepoFixture):
     def test_aws_access_key_detected(self):

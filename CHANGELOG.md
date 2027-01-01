@@ -2,6 +2,17 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.4.0] - 2027-01-01
+
+### 新增
+
+- `local-links` 检查支持引用式链接定义（`[label]: path`，支持 `<path>` 包裹与可选标题），定义指向不存在的本地文件时报告断链与行号
+- 新增 `_local_target` 统一解析行内链接与引用定义的本地目标：跳过 `http(s)`、`mailto`、`#锚点`，去除 `#anchor` 后缀
+
+### 变更
+
+- 行内链接与引用式链接共用同一套目标解析与断链报告逻辑
+
 ## [0.3.0] - 2027-01-01
 
 ### 新增
