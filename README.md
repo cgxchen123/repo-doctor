@@ -42,7 +42,7 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit|
 | `--ignore` | 追加忽略路径模式（可重复），与配置文件的 `ignore` 合并 |
 | `--disable` | 关闭指定检查项（可重复），与配置文件的 `disable` 合并；未知检查名报错并返回 2 |
 | `--fail-on` | 最低失败级别：`error`、`warning` 或 `info`，默认取配置文件或 `error`；达到该级别即返回退出码 1 |
-| `--list-checks` | 列出全部检查项及说明后退出 |
+| `--list-checks` | 列出全部检查项及说明后退出；配合 `--json` 或 `--format json` 输出 `{"checks": [{"name": ..., "description": ...}]}` JSON |
 | `--init` | 在目标目录写入默认 `.repo-doctor.json` 模板后退出；目录不存在或配置已存在时报错并返回 2 |
 | `--baseline` | 只报告基线文件之外的新问题；基线由 `--write-baseline` 生成；只能配合单个路径；文件不存在或格式错误返回 2 |
 | `--write-baseline` | 把当前全部发现写入指定 JSON 基线文件后退出（返回 0）；写入失败返回 2 |
@@ -140,7 +140,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install repo-doctor
-        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.29.0.tar.gz
+        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.30.0.tar.gz
       - name: Repository health
         run: repo-doctor . --format github
 ```

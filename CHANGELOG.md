@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.30.0] - 2027-01-01
+
+### 新增
+
+- `--list-checks` 配合 `--json` 或 `--format json` 输出机器可读的 `{"checks": [{"name", "description"}]}` JSON，便于脚本消费检查清单
+- `tests/test_cli.py` 新增 2 项 `--list-checks` JSON 输出测试（199 → 201）
+
 ## [0.29.0] - 2027-01-01
 
 ### 新增

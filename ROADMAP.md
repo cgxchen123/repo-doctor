@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.30.0（已完成）
+
+- [x] `--list-checks` 支持 `--json` / `--format json` 输出机器可读检查清单（`{"checks": [{"name", "description"}]}`）
+- [x] 新增 2 项 `--list-checks` JSON 输出测试（199 → 201），8 个本地仓库扫描保持 0 findings
+
 ## 0.29.0（已完成）
 
 - [x] 新增 `readme-title` 检查：README 第一个非空行不是一级标题时报 warning，缺 README 仍由 `required-files` 报 error

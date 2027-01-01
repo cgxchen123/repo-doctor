@@ -98,6 +98,15 @@ def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.list_checks:
+        if args.json or args.format == "json":
+            payload = {
+                "checks": [
+                    {"name": name, "description": description}
+                    for name, description in CHECK_DESCRIPTIONS.items()
+                ]
+            }
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            return 0
         for name, description in CHECK_DESCRIPTIONS.items():
             print(f"{name}: {description}")
         return 0

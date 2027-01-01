@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from xml.etree import ElementTree
 
+from repo_doctor.checks import CHECK_DESCRIPTIONS
 from repo_doctor.cli import main
 
 GOOD_README = (
@@ -124,6 +125,22 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         for name in ("required-files", "readme-sections", "readme-title", "local-links", "secrets", "merge-conflicts", "stale-counts", "large-files"):
             self.assertIn(name, out)
+
+    def test_list_checks_json_outputs_names_and_descriptions(self):
+        code, out, _ = self.run_cli(["--list-checks", "--json"])
+        self.assertEqual(code, 0)
+        checks = json.loads(out)["checks"]
+        self.assertEqual(len(checks), len(CHECK_DESCRIPTIONS))
+        self.assertIn({"name": "readme-title", "description": CHECK_DESCRIPTIONS["readme-title"]}, checks)
+        self.assertEqual(set(checks[0]), {"name", "description"})
+
+    def test_list_checks_format_json_matches_json_flag(self):
+        _, text_out, _ = self.run_cli(["--list-checks"])
+        _, flag_out, _ = self.run_cli(["--list-checks", "--json"])
+        code, format_out, _ = self.run_cli(["--list-checks", "--format", "json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(format_out, flag_out)
+        self.assertNotEqual(format_out, text_out)
 
     def test_stale_count_reported_as_error(self):
         self.make_healthy()
