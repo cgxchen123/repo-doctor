@@ -9,6 +9,7 @@ from repo_doctor.checks import (
     check_gitignore_content,
     check_large_files,
     check_license_content,
+    check_license_mismatch,
     check_local_links,
     check_markdown_fences,
     check_markdown_tables,
@@ -208,6 +209,50 @@ class LicenseContentTests(RepoFixture):
 
     def test_missing_license_ignored(self):
         self.assertEqual(check_license_content(self.root), [])
+
+
+class LicenseMismatchTests(RepoFixture):
+    def test_matching_license_passes(self):
+        write(self.root, "package.json", '{"name": "demo", "license": "MIT"}\n')
+        write(self.root, "LICENSE", "MIT License\n\nCopyright (c) 2027 demo\n")
+        self.assertEqual(check_license_mismatch(self.root), [])
+
+    def test_mismatched_license_reported(self):
+        write(self.root, "package.json", '{"name": "demo", "license": "Apache-2.0"}\n')
+        write(self.root, "LICENSE", "MIT License\n\nCopyright (c) 2027 demo\n")
+        findings = check_license_mismatch(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "license-mismatch")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, "LICENSE")
+        self.assertEqual(findings[0].message, "package.json license Apache-2.0 does not match LICENSE content")
+
+    def test_license_object_type_supported(self):
+        write(self.root, "package.json", '{"name": "demo", "license": {"type": "ISC"}}\n')
+        write(self.root, "LICENSE", "ISC License\n")
+        self.assertEqual(check_license_mismatch(self.root), [])
+
+    def test_unlicensed_and_expression_skipped(self):
+        write(self.root, "LICENSE", "MIT License\n")
+        write(self.root, "package.json", '{"name": "demo", "license": "UNLICENSED"}\n')
+        self.assertEqual(check_license_mismatch(self.root), [])
+        write(self.root, "package.json", '{"name": "demo", "license": "MIT OR Apache-2.0"}\n')
+        self.assertEqual(check_license_mismatch(self.root), [])
+
+    def test_invalid_or_missing_package_json_skipped(self):
+        write(self.root, "LICENSE", "MIT License\n")
+        write(self.root, "package.json", "{not json\n")
+        self.assertEqual(check_license_mismatch(self.root), [])
+        (self.root / "package.json").unlink()
+        self.assertEqual(check_license_mismatch(self.root), [])
+
+    def test_run_all_includes_and_disable_skips(self):
+        write(self.root, "package.json", '{"name": "demo", "license": "Apache-2.0"}\n')
+        write(self.root, "LICENSE", "MIT License\n")
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("license-mismatch", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["license-mismatch"])}
+        self.assertNotIn("license-mismatch", checks)
 
 
 class ReadmeSectionTests(RepoFixture):

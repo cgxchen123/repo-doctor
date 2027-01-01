@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.36.0] - 2027-01-02
+
+### 新增
+
+- 新增 `license-mismatch` 检查：根目录 `package.json` 的 `license` 字段（字符串或 `{ "type": "..." }`）与 LICENSE 文件内容不一致时报 warning；支持 MIT、Apache-2.0、GPL / LGPL / AGPL、BSD、ISC、MPL-2.0、Unlicense 等常见 SPDX 标识，`UNLICENSED`、组合表达式或未知标识跳过；支持 `disable`
+- `tests/test_checks.py` 新增 6 项检查测试（232 → 238）
+
 ## [0.35.0] - 2027-01-02
 
 ### 新增

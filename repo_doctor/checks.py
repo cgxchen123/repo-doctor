@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, licenses, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs and large files."""
+"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs and large files."""
 
 from __future__ import annotations
 
@@ -88,6 +88,7 @@ CHECK_DESCRIPTIONS = {
     "required-files": "README, LICENSE, .gitignore, CI configuration and CONTRIBUTING presence",
     "gitignore-content": ".gitignore content: empty or comments only",
     "license-content": "license file content: empty or unrecognized license statement",
+    "license-mismatch": "package.json license field that does not match the LICENSE file",
     "community-files": "security policy, issue templates and dependabot configuration presence",
     "readme-sections": "README sections: quick start, usage, license, contributing",
     "readme-title": "README starts with an H1 title",
@@ -298,6 +299,68 @@ def check_license_content(root: Path) -> list[Finding]:
     if not any(keyword in lowered for keyword in LICENSE_KEYWORDS):
         return [Finding("license-content", "warning", name, "license file has no recognizable license statement")]
     return []
+
+
+SPDX_LICENSE_KEYWORDS = {
+    "MIT": "mit license",
+    "Apache-2.0": "apache license",
+    "GPL-2.0": "gnu general public license",
+    "GPL-2.0-only": "gnu general public license",
+    "GPL-2.0-or-later": "gnu general public license",
+    "GPL-3.0": "gnu general public license",
+    "GPL-3.0-only": "gnu general public license",
+    "GPL-3.0-or-later": "gnu general public license",
+    "LGPL-2.1": "gnu lesser general public license",
+    "LGPL-2.1-only": "gnu lesser general public license",
+    "LGPL-2.1-or-later": "gnu lesser general public license",
+    "LGPL-3.0": "gnu lesser general public license",
+    "LGPL-3.0-only": "gnu lesser general public license",
+    "LGPL-3.0-or-later": "gnu lesser general public license",
+    "AGPL-3.0": "gnu affero general public license",
+    "AGPL-3.0-only": "gnu affero general public license",
+    "AGPL-3.0-or-later": "gnu affero general public license",
+    "BSD-2-Clause": "bsd",
+    "BSD-3-Clause": "bsd",
+    "ISC": "isc license",
+    "MPL-2.0": "mozilla public license",
+    "Unlicense": "the unlicense",
+}
+
+
+def check_license_mismatch(root: Path) -> list[Finding]:
+    package_path = root / "package.json"
+    name = _first_existing(root, LICENSE_NAMES)
+    if name is None or not package_path.is_file():
+        return []
+    try:
+        package = json.loads(package_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return []
+    if not isinstance(package, dict):
+        return []
+    declared = package.get("license")
+    if isinstance(declared, dict):
+        declared = declared.get("type")
+    if not isinstance(declared, str) or not declared.strip():
+        return []
+    declared = declared.strip()
+    keyword = SPDX_LICENSE_KEYWORDS.get(declared)
+    if keyword is None:
+        return []
+    try:
+        text = (root / name).read_text(encoding="utf-8", errors="ignore").lower()
+    except OSError:
+        return []
+    if keyword in text:
+        return []
+    return [
+        Finding(
+            "license-mismatch",
+            "warning",
+            name,
+            f"package.json license {declared} does not match {name} content",
+        )
+    ]
 
 
 def check_community_files(root: Path) -> list[Finding]:
@@ -723,6 +786,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_gitignore_content(root))
     if "license-content" not in disabled:
         findings.extend(check_license_content(root))
+    if "license-mismatch" not in disabled:
+        findings.extend(check_license_mismatch(root))
     if "community-files" not in disabled:
         findings.extend(check_community_files(root))
     if "readme-sections" not in disabled:

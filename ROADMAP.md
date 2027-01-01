@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.36.0（已完成）
+
+- [x] 新增 `license-mismatch` 检查：根目录 `package.json` 的 `license` 字段与 LICENSE 文件内容不一致时报 warning；支持常见 SPDX 标识，`UNLICENSED`、组合表达式或未知标识跳过；支持 `disable`
+- [x] 新增 6 项检查测试（232 → 238），8 个本地仓库扫描保持 0 findings
+
 ## 0.35.0（已完成）
 
 - [x] 新增 `workflow-action-refs` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `uses:` 引用可变分支（`@main`、`@master`、`@HEAD`、`@latest` 或 `@refs/heads/...`）或缺少 `@ref` 时报 warning，精确到行号；本地 action、`docker://` 与含 `${{` 表达式的引用跳过；支持 `ignore` 与 `disable`
