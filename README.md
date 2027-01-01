@@ -40,7 +40,7 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--ma
 | `--config` | 指定配置文件路径，默认读取仓库根目录的 `.repo-doctor.json` |
 | `--ignore` | 追加忽略路径模式（可重复），与配置文件的 `ignore` 合并 |
 | `--disable` | 关闭指定检查项（可重复），与配置文件的 `disable` 合并；未知检查名报错并返回 2 |
-| `--fail-on` | 最低失败级别：`error`（默认）、`warning` 或 `info`；达到该级别即返回退出码 1 |
+| `--fail-on` | 最低失败级别：`error`、`warning` 或 `info`，默认取配置文件或 `error`；达到该级别即返回退出码 1 |
 | `--list-checks` | 列出全部检查项及说明后退出 |
 | `--exit-zero` | 始终返回退出码 0，优先级高于 `--fail-on` |
 | `--version` | 打印版本号 |
@@ -55,7 +55,8 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--ma
 {
   "ignore": ["docs/generated/**", "*.min.js"],
   "disable": ["secrets"],
-  "max_file_mb": 2.0
+  "max_file_mb": 2.0,
+  "fail_on": "warning"
 }
 ```
 
@@ -64,8 +65,9 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--ma
 | `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`secrets`、`merge-conflicts`、`stale-counts`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
 | `disable` | 要关闭的检查项列表，可选 `required-files`、`readme-sections`、`local-links`、`secrets`、`merge-conflicts`、`stale-counts`、`large-files`；命令行的 `--disable` 会与该列表合并 |
 | `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
+| `fail_on` | 最低失败级别，可选 `error`、`warning`、`info`；CLI 的 `--fail-on` 优先于该值 |
 
-配置文件不合法（JSON 语法错误、未知字段、未知检查名或非正数阈值）时，命令打印原因并以退出码 2 结束。
+配置文件不合法（JSON 语法错误、未知字段、未知检查名、非正数阈值或未知 `fail_on` 值）时，命令打印原因并以退出码 2 结束。
 
 ### 批量检查多个仓库
 

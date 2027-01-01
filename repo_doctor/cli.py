@@ -47,8 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--fail-on",
         choices=("error", "warning", "info"),
-        default="error",
-        help="lowest severity that makes the command exit with status 1 (default: error)",
+        default=None,
+        help="lowest severity that makes the command exit with status 1 (default: config value or error)",
     )
     parser.add_argument("--list-checks", action="store_true", help="list available checks and exit")
     parser.add_argument("--exit-zero", action="store_true", help="always exit with status 0 even when errors are found")
@@ -83,6 +83,7 @@ def main(argv=None) -> int:
         print(f"repo-doctor: unknown check name(s): {', '.join(unknown_checks)}", file=sys.stderr)
         return 2
     reports = []
+    thresholds = []
     for raw in paths:
         root = Path(raw).resolve()
         if not root.is_dir():
@@ -100,7 +101,9 @@ def main(argv=None) -> int:
         ignore = config.ignore + tuple(args.ignore or ())
         disabled = config.disable + tuple(args.disable or ())
         findings = run_all(root, max_file_bytes=max_bytes, ignore=ignore, disabled=disabled)
+        fail_on = args.fail_on or config.fail_on or "error"
         reports.append((root, findings))
+        thresholds.append((SEVERITY_RANK[fail_on], findings))
     output_format = "json" if args.json else (args.format or "text")
     if output_format == "json":
         if len(reports) == 1:
@@ -118,5 +121,4 @@ def main(argv=None) -> int:
         print("\n\n".join(format_report(findings, root) for root, findings in reports))
     if args.exit_zero:
         return 0
-    threshold = SEVERITY_RANK[args.fail_on]
-    return 1 if any(SEVERITY_RANK.get(f.severity, 0) >= threshold for _, findings in reports for f in findings) else 0
+    return 1 if any(SEVERITY_RANK.get(f.severity, 0) >= threshold for threshold, findings in thresholds for f in findings) else 0

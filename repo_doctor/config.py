@@ -10,7 +10,8 @@ from .checks import CHECK_DESCRIPTIONS
 
 CONFIG_NAME = ".repo-doctor.json"
 CHECK_NAMES = tuple(CHECK_DESCRIPTIONS)
-ALLOWED_KEYS = {"ignore", "disable", "max_file_mb"}
+FAIL_ON_VALUES = ("error", "warning", "info")
+ALLOWED_KEYS = {"ignore", "disable", "max_file_mb", "fail_on"}
 
 
 class ConfigError(ValueError):
@@ -22,6 +23,7 @@ class Config:
     ignore: tuple[str, ...] = ()
     disable: tuple[str, ...] = ()
     max_file_mb: float | None = None
+    fail_on: str | None = None
 
 
 def _string_list(data: dict, key: str, path: Path) -> tuple[str, ...]:
@@ -53,7 +55,10 @@ def load_config(path: Path) -> Config:
         if isinstance(max_file_mb, bool) or not isinstance(max_file_mb, (int, float)) or max_file_mb <= 0:
             raise ConfigError(f"{path}: max_file_mb must be a positive number")
         max_file_mb = float(max_file_mb)
-    return Config(ignore=ignore, disable=disable, max_file_mb=max_file_mb)
+    fail_on = data.get("fail_on")
+    if fail_on is not None and fail_on not in FAIL_ON_VALUES:
+        raise ConfigError(f"{path}: fail_on must be one of: error, warning, info")
+    return Config(ignore=ignore, disable=disable, max_file_mb=max_file_mb, fail_on=fail_on)
 
 
 def resolve_config(root: Path, explicit: str | None) -> Config:

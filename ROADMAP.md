@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.13.0（已完成）
+
+- [x] `.repo-doctor.json` 新增 `fail_on` 字段（`error` / `warning` / `info`），CLI `--fail-on` 优先于配置
+- [x] 多路径按各仓库配置阈值判断退出码；非法 `fail_on` 返回 2
+
 ## 0.12.0（已完成）
 
 - [x] `--format sarif` 输出 SARIF 2.1.0（每个仓库一个 run，规则来自 `CHECK_DESCRIPTIONS`，带级别与行号）

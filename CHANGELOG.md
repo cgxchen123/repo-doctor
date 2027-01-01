@@ -2,6 +2,14 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.13.0] - 2027-01-01
+
+### 新增
+
+- `.repo-doctor.json` 新增 `fail_on` 字段（`error` / `warning` / `info`）：把退出码阈值持久化到配置；命令行的 `--fail-on` 优先于配置值
+- 多路径检查时每个仓库按各自的配置阈值判断退出码（任一仓库达到阈值即返回 1）
+- 配置文件校验：`fail_on` 不是合法级别时报错并返回 2
+
 ## [0.12.0] - 2027-01-01
 
 ### 新增

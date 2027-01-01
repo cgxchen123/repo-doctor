@@ -146,6 +146,53 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("missing README", out)
 
+    def make_warning_repo(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "LICENSE", "MIT License\n")
+        write(self.root, "CONTRIBUTING.md", "contributing\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+
+    def test_fail_on_from_config(self):
+        self.make_warning_repo()
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("1 warning(s)", out)
+        self.write_config({"fail_on": "warning"})
+        code, _, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 1)
+
+    def test_cli_fail_on_overrides_config(self):
+        self.make_warning_repo()
+        self.write_config({"fail_on": "warning"})
+        code, _, _ = self.run_cli([str(self.root), "--fail-on", "error"])
+        self.assertEqual(code, 0)
+
+    def test_invalid_fail_on_returns_2(self):
+        self.make_healthy()
+        self.write_config({"fail_on": "fatal"})
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("fail_on", err)
+
+    def test_non_string_fail_on_returns_2(self):
+        self.make_healthy()
+        self.write_config({"fail_on": 1})
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("fail_on", err)
+
+    def test_fail_on_multiple_paths_per_repo_config(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            other = Path(other_dir)
+            write(other, "README.md", GOOD_README)
+            write(other, "LICENSE", "MIT License\n")
+            write(other, "CONTRIBUTING.md", "contributing\n")
+            write(other, ".github/workflows/ci.yml", "name: ci\n")
+            (other / ".repo-doctor.json").write_text(json.dumps({"fail_on": "warning"}), encoding="utf-8")
+            code, _, _ = self.run_cli([str(self.root), str(other)])
+            self.assertEqual(code, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
