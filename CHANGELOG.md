@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.21.0] - 2027-01-01
+
+### 变更
+
+- `pyproject.toml` 补充 PyPI 元数据：更新 `description`、新增 `project.urls`（Homepage / Repository / Issues / Changelog / Roadmap）与 Python 3.10–3.13、Quality Assurance 等 classifiers
+- README 新增「发布到 PyPI」小节，说明 `python -m build` + `twine upload dist/*` 步骤（需要维护者自己的 PyPI token）与发布前版本号一致性检查
+
 ## [0.20.0] - 2027-01-01
 
 ### 新增

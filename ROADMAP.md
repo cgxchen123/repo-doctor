@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.21.0（已完成）
+
+- [x] `pyproject.toml` 补齐 PyPI 元数据（description、project.urls、classifiers）
+- [x] README 新增「发布到 PyPI」小节；实际上传仍需维护者本人的 PyPI token
+
 ## 0.20.0（已完成）
 
 - [x] `.repo-doctor.json` 支持 `baseline` 字段（相对仓库根目录），命令行 `--baseline` 优先

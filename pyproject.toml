@@ -4,18 +4,31 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repo-doctor"
-version = "0.20.0"
-description = "Repository health checker: README, license, local links, secrets, merge conflicts, stale counts and large files"
+version = "0.21.0"
+description = "Repository health checker: README, license, local links, secrets, merge conflicts, stale counts, workflow permissions and large files"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "cgxchen123" }]
-keywords = ["cli", "linter", "repository", "static-analysis"]
+keywords = ["cli", "linter", "repository", "static-analysis", "github-actions"]
 classifiers = [
-  "Programming Language :: Python :: 3",
-  "License :: OSI Approved :: MIT License",
+  "Development Status :: 4 - Beta",
   "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
 ]
+
+[project.urls]
+Homepage = "https://github.com/cgxchen123/repo-doctor"
+Repository = "https://github.com/cgxchen123/repo-doctor"
+Issues = "https://github.com/cgxchen123/repo-doctor/issues"
+Changelog = "https://github.com/cgxchen123/repo-doctor/blob/main/CHANGELOG.md"
+Roadmap = "https://github.com/cgxchen123/repo-doctor/blob/main/ROADMAP.md"
 
 [project.scripts]
 repo-doctor = "repo_doctor.cli:main"

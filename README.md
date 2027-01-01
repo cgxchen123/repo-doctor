@@ -223,6 +223,18 @@ python -m repo_doctor .
 
 路线图见 [ROADMAP.md](ROADMAP.md)，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
+### 发布到 PyPI
+
+发布需要维护者本人的 PyPI API token（token 只放在本机环境变量或 `~/.pypirc`，不要写进仓库）：
+
+```bash
+python -m pip install --upgrade build twine
+python -m build
+twine upload dist/*
+```
+
+发布前确认 `pyproject.toml` 版本与 `CHANGELOG.md`、`ROADMAP.md`、`SECURITY.md` 的最新版本号一致，并在 GitHub 上创建同名 tag 与 Release。本地可以用 `python -m pip wheel . --no-deps -w dist` 验证打包产物包含 `repo_doctor` 包。
+
 ## 贡献
 
 欢迎提 issue 或 pull request，详细约定见 [CONTRIBUTING.md](CONTRIBUTING.md)；安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。先在 issue 里说明想修的问题或想加的检查项，再附上对应测试。提交前请确保 `python -m unittest discover -s tests -v` 和 `python -m repo_doctor .` 都通过。
