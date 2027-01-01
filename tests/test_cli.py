@@ -254,6 +254,33 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertNotIn("repo-doctor:", err)
 
+    def test_output_flag_writes_report_to_file(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        out_file = self.root / "report.md"
+        code, out, _ = self.run_cli([str(self.root), "--format", "markdown", "--output", str(out_file)])
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        content = out_file.read_text(encoding="utf-8")
+        self.assertIn("## repo-doctor report", content)
+        self.assertIn("broken local link: missing.md", content)
+
+    def test_output_flag_with_json(self):
+        self.make_healthy()
+        out_file = self.root / "report.json"
+        code, out, _ = self.run_cli([str(self.root), "--format", "json", "--output", str(out_file)])
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "")
+        payload = json.loads(out_file.read_text(encoding="utf-8"))
+        self.assertEqual(payload["summary"]["total"], 0)
+
+    def test_output_unwritable_path_returns_2(self):
+        self.make_healthy()
+        bad = self.root / "no-such-dir" / "report.txt"
+        code, _, err = self.run_cli([str(self.root), "--output", str(bad)])
+        self.assertEqual(code, 2)
+        self.assertIn("cannot write", err)
+
     def test_disable_check_flag(self):
         self.make_healthy()
         write(self.root, "notes.md", "token: " + "ghp_" + "a" * 36 + "\n")

@@ -28,7 +28,7 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--init] [--exit-zero] [--version]
+repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--output PATH] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--init] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
@@ -36,6 +36,7 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif] [--ma
 | `path ...` | 要检查的一个或多个仓库目录，默认当前目录 `.` |
 | `--json` | 输出 JSON（含 `root`、`summary`、`findings`），等价于 `--format json` |
 | `--format` | 输出格式：`text`（默认）、`json`、`markdown`、`github`（GitHub Actions 注解）或 `sarif`（SARIF 2.1.0） |
+| `--output` | 把报告写入指定文件而不是标准输出；写入失败报错并返回 2 |
 | `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
 | `--config` | 指定配置文件路径，默认读取仓库根目录的 `.repo-doctor.json` |
 | `--ignore` | 追加忽略路径模式（可重复），与配置文件的 `ignore` 合并 |
@@ -98,7 +99,7 @@ $ python -m repo_doctor . --format github
 `--format sarif` 输出 SARIF 2.1.0 JSON，可上传到 GitHub Code Scanning 或其它支持 SARIF 的静态分析平台；每个仓库对应一个 run，`tool.driver.rules` 来自 `CHECK_DESCRIPTIONS`：
 
 ```bash
-repo-doctor . --format sarif > repo-doctor.sarif
+repo-doctor . --format sarif --output repo-doctor.sarif
 ```
 
 error / warning / info 分别映射为 SARIF 的 `error` / `warning` / `note` 级别；带路径与行号的发现会写入 `locations[].physicalLocation.region.startLine`，没有行号的发现（如缺少必需文件）不附带 `locations`。

@@ -25,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="output format: text (default), json, markdown, github or sarif",
     )
+    parser.add_argument("--output", metavar="PATH", help="write the report to a file instead of standard output")
     parser.add_argument(
         "--max-file-mb",
         type=float,
@@ -123,15 +124,24 @@ def main(argv=None) -> int:
             payload = _report_payload(*reports[0])
         else:
             payload = {"reports": [_report_payload(root, findings) for root, findings in reports]}
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        text = json.dumps(payload, ensure_ascii=False, indent=2)
     elif output_format == "markdown":
-        print("\n\n".join(format_markdown(findings, root) for root, findings in reports))
+        text = "\n\n".join(format_markdown(findings, root) for root, findings in reports)
     elif output_format == "github":
-        print("\n\n".join(format_github(findings, root) for root, findings in reports))
+        text = "\n\n".join(format_github(findings, root) for root, findings in reports)
     elif output_format == "sarif":
-        print(format_sarif(reports))
+        text = format_sarif(reports)
     else:
-        print("\n\n".join(format_report(findings, root) for root, findings in reports))
+        text = "\n\n".join(format_report(findings, root) for root, findings in reports)
+    if args.output:
+        target = Path(args.output)
+        try:
+            target.write_text(text + "\n", encoding="utf-8")
+        except OSError as exc:
+            print(f"repo-doctor: cannot write {target}: {exc}", file=sys.stderr)
+            return 2
+    else:
+        print(text)
     if args.exit_zero:
         return 0
     return 1 if any(SEVERITY_RANK.get(f.severity, 0) >= threshold for threshold, findings in thresholds for f in findings) else 0

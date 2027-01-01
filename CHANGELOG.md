@@ -2,6 +2,12 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.15.0] - 2027-01-01
+
+### 新增
+
+- `--output PATH`：把报告写入指定文件而不是标准输出（适用于所有输出格式，如 `--format sarif --output repo-doctor.sarif`）；写入失败时报错并返回 2
+
 ## [0.14.0] - 2027-01-01
 
 ### 新增
