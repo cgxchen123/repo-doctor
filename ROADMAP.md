@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.34.0（已完成）
+
+- [x] 新增 `markdown-tables` 检查：Markdown 文件中的表格表头与分隔行列数不一致时报 warning，精确到表头行号；转义竖线 `\|` 不算列分隔，围栏代码块里的内容不算；支持 `ignore` 与 `disable`
+- [x] 新增 6 项检查测试（219 → 225），8 个本地仓库扫描保持 0 findings
+
 ## 0.33.0（已完成）
 
 - [x] 新增 `markdown-fences` 检查：Markdown 文件中的代码围栏到文件结束仍未闭合时报 warning，精确到打开行号；关闭行须与打开行同字符且长度不短于打开行；支持 `ignore` 与 `disable`

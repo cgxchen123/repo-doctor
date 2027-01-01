@@ -11,6 +11,7 @@ from repo_doctor.checks import (
     check_license_content,
     check_local_links,
     check_markdown_fences,
+    check_markdown_tables,
     check_community_files,
     check_merge_conflicts,
     check_readme_image_alt,
@@ -458,6 +459,39 @@ class MarkdownFenceTests(RepoFixture):
     def test_ignore_pattern_skips_file(self):
         write(self.root, "docs/generated.md", "```\ncode\n")
         self.assertEqual(check_markdown_fences(self.root, ignore=("docs/generated.md",)), [])
+
+
+class MarkdownTableTests(RepoFixture):
+    def test_matching_table_passes(self):
+        write(self.root, "README.md", "# demo\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n")
+        self.assertEqual(check_markdown_tables(self.root), [])
+
+    def test_header_more_columns_reports_warning_with_line(self):
+        write(self.root, "README.md", "# demo\n\n| a | b | c |\n| --- | --- |\n")
+        findings = check_markdown_tables(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "markdown-tables")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].line, 3)
+        self.assertEqual(findings[0].message, "table header has 3 columns but separator has 2")
+
+    def test_separator_more_columns_reported(self):
+        write(self.root, "docs/guide.md", "| a | b |\n| --- | --- | --- |\n")
+        findings = check_markdown_tables(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].message, "table header has 2 columns but separator has 3")
+
+    def test_table_inside_code_fence_ignored(self):
+        write(self.root, "README.md", "```text\n| a | b |\n| --- | --- | --- |\n```\n")
+        self.assertEqual(check_markdown_tables(self.root), [])
+
+    def test_escaped_pipe_not_counted(self):
+        write(self.root, "README.md", "| a \\| b | c |\n| --- | --- |\n")
+        self.assertEqual(check_markdown_tables(self.root), [])
+
+    def test_ignore_pattern_skips_file(self):
+        write(self.root, "docs/generated.md", "| a | b |\n| --- | --- | --- |\n")
+        self.assertEqual(check_markdown_tables(self.root, ignore=("docs/generated.md",)), [])
 
 
 class SecretTests(RepoFixture):

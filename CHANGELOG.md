@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.34.0] - 2027-01-02
+
+### 新增
+
+- 新增 `markdown-tables` 检查：Markdown 文件（`.md` / `.markdown`）中表格的表头行与分隔行列数不一致时报 warning，精确到表头行号；转义竖线 `\|` 不算列分隔，围栏代码块里的内容不算；支持 `ignore` 与 `disable`
+- `tests/test_checks.py` 新增 6 项检查测试（219 → 225）
+
 ## [0.33.0] - 2027-01-01
 
 ### 新增
