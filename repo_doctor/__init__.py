@@ -1,3 +1,3 @@
-"""Repository health checks for README, licenses, links, secrets and large files."""
+"""Repository health checks for README, licenses, links, secrets, merge conflicts and large files."""
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"

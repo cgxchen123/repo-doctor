@@ -6,6 +6,7 @@ from repo_doctor.checks import (
     Finding,
     check_large_files,
     check_local_links,
+    check_merge_conflicts,
     check_readme_sections,
     check_required_files,
     check_secrets,
@@ -268,6 +269,46 @@ class SecretTests(RepoFixture):
     def test_plain_text_is_not_flagged(self):
         write(self.root, "README.md", "no secrets here\n")
         self.assertEqual(check_secrets(self.root), [])
+
+
+class MergeConflictTests(RepoFixture):
+    def test_conflict_markers_detected(self):
+        write(self.root, "app.py", "<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> feature\n")
+        findings = check_merge_conflicts(self.root)
+        self.assertEqual([f.line for f in findings], [1, 5])
+        self.assertTrue(all(f.severity == "error" for f in findings))
+        self.assertIn("<<<<<<<", findings[0].message)
+        self.assertIn(">>>>>>>", findings[1].message)
+
+    def test_diff3_base_marker_detected(self):
+        write(self.root, "notes.txt", "||||||| merged common ancestors\n")
+        findings = check_merge_conflicts(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("|||||||", findings[0].message)
+
+    def test_separator_line_not_flagged(self):
+        write(self.root, "README.md", "Title\n=======\n")
+        self.assertEqual(check_merge_conflicts(self.root), [])
+
+    def test_inline_marker_text_not_flagged(self):
+        write(self.root, "notes.txt", "the text mentions <<<<<<< in a sentence\n")
+        self.assertEqual(check_merge_conflicts(self.root), [])
+
+    def test_binary_files_skipped(self):
+        (self.root / "data.bin").write_bytes(b"\x00<<<<<<< HEAD\n")
+        self.assertEqual(check_merge_conflicts(self.root), [])
+
+    def test_any_text_extension_scanned(self):
+        write(self.root, "index.html", "<p>ok</p>\n<<<<<<< HEAD\n")
+        findings = check_merge_conflicts(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].path, "index.html")
+        self.assertEqual(findings[0].line, 2)
+
+    def test_conflict_check_can_be_disabled(self):
+        write(self.root, "app.py", "<<<<<<< HEAD\n")
+        findings = run_all(self.root, disabled=["merge-conflicts"])
+        self.assertFalse(any(f.check == "merge-conflicts" for f in findings))
 
 
 class LargeFileTests(RepoFixture):

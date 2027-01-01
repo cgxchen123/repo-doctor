@@ -118,8 +118,22 @@ class CliTests(unittest.TestCase):
     def test_list_checks_lists_all_names(self):
         code, out, _ = self.run_cli(["--list-checks"])
         self.assertEqual(code, 0)
-        for name in ("required-files", "readme-sections", "local-links", "secrets", "large-files"):
+        for name in ("required-files", "readme-sections", "local-links", "secrets", "merge-conflicts", "large-files"):
             self.assertIn(name, out)
+
+    def test_merge_conflict_reported_as_error(self):
+        self.make_healthy()
+        write(self.root, "app.py", "<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> feature\n")
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 1)
+        self.assertIn("[error] merge-conflicts app.py:1: unresolved merge conflict marker: <<<<<<<", out)
+
+    def test_disable_merge_conflicts(self):
+        self.make_healthy()
+        write(self.root, "app.py", "<<<<<<< HEAD\n")
+        code, out, _ = self.run_cli([str(self.root), "--disable", "merge-conflicts"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("merge-conflicts", out)
 
     def test_cli_ignore_pattern(self):
         self.make_healthy()

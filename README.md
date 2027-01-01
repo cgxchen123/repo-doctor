@@ -1,9 +1,9 @@
 # repo-doctor
 
-一个零依赖的仓库健康检查 CLI：用一条命令扫出 README 缺章节、缺 LICENSE、Markdown 本地链接失效、疑似密钥泄露和超大文件。
+一个零依赖的仓库健康检查 CLI：用一条命令扫出 README 缺章节、缺 LICENSE、Markdown 本地链接失效、疑似密钥泄露、合并冲突残留和超大文件。
 
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
-- 5 类检查：必需文件、README 章节、本地链接、密钥模式、大文件
+- 6 类检查：必需文件、README 章节、本地链接、密钥模式、合并冲突、大文件
 - 输出文本、`--json` 或 `--format markdown` 报告，可直接接进 CI 当门禁
 - 支持 `.repo-doctor.json` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist` 等目录
@@ -61,8 +61,8 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github] [--max-file
 
 | 字段 | 说明 |
 | --- | --- |
-| `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`secrets`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
-| `disable` | 要关闭的检查项列表，可选 `required-files`、`readme-sections`、`local-links`、`secrets`、`large-files`；命令行的 `--disable` 会与该列表合并 |
+| `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`secrets`、`merge-conflicts`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
+| `disable` | 要关闭的检查项列表，可选 `required-files`、`readme-sections`、`local-links`、`secrets`、`merge-conflicts`、`large-files`；命令行的 `--disable` 会与该列表合并 |
 | `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
 
 配置文件不合法（JSON 语法错误、未知字段、未知检查名或非正数阈值）时，命令打印原因并以退出码 2 结束。
@@ -96,6 +96,7 @@ $ python -m repo_doctor . --format github
 | `readme-sections` | warning | README 缺少「快速开始 / 用法 / 贡献 / 许可证」对应章节（中英文标题均可识别，围栏代码块里的标题不算） |
 | `local-links` | error | Markdown 里指向本地文件的链接找不到目标，报告精确到行号；扫描 `.md` 与 `.markdown` 文件，支持行内链接、引用式定义（`[label]: path`）与 HTML 标签里的 `href` / `src`（`a`、`img`、`source`、`video`、`audio`、`iframe`，单双引号均可）；`http(s)`、`mailto`、`tel`、`data`、`javascript`、`//` 与 `#锚点` 会跳过，围栏代码块与行内代码里的内容不算 |
 | `secrets` | error | 文本文件中出现疑似 AWS Access Key、GitHub Token、Slack Token 或私钥块开头 |
+| `merge-conflicts` | error | 文本文件行首出现 Git 合并冲突标记（`<<<<<<< `、`||||||| `、`>>>>>>> `）时报告，精确到行号；`=======` 分隔行与行内文字不报，二进制文件跳过 |
 | `large-files` | warning | 单个文件超过 `--max-file-mb` 阈值 |
 
 ### 示例
@@ -148,7 +149,7 @@ $ python -m repo_doctor . --format markdown
 
 ```text
 repo_doctor/
-  checks.py     # 五类检查、Finding 数据结构、汇总与报告格式化
+  checks.py     # 六类检查、Finding 数据结构、汇总与报告格式化
   config.py     # .repo-doctor.json 配置加载与校验
   cli.py        # argparse 命令行入口
   __main__.py   # python -m repo_doctor 入口

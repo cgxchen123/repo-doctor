@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.10.0（已完成）
+
+- [x] 新增 `merge-conflicts` 检查：行首 Git 冲突标记（`<<<<<<<`、`|||||||`、`>>>>>>>`）报告文件与行号
+- [x] `disable` / `--disable` / `--list-checks` 自动包含新检查
+
 ## 0.9.0（已完成）
 
 - [x] `local-links` 支持 `.markdown` 扩展名文件

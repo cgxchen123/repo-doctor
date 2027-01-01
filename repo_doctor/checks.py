@@ -1,4 +1,4 @@
-"""Repository health checks for README, licenses, links, secrets and large files."""
+"""Repository health checks for README, licenses, links, secrets, merge conflicts and large files."""
 
 from __future__ import annotations
 
@@ -71,8 +71,11 @@ CHECK_DESCRIPTIONS = {
     "readme-sections": "README sections: quick start, usage, license, contributing",
     "local-links": "broken local Markdown links (inline links and reference definitions)",
     "secrets": "possible AWS access keys, GitHub/Slack tokens and private key blocks",
+    "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
     "large-files": "files larger than the configured size limit",
 }
+
+CONFLICT_MARKERS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
 
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
@@ -298,6 +301,27 @@ def check_secrets(root: Path, max_scan_bytes: int = 1_000_000, ignore=()) -> lis
     return findings
 
 
+def check_merge_conflicts(root: Path, max_scan_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
+    findings: list[Finding] = []
+    for path in _walk_files(root, ignore):
+        try:
+            if path.stat().st_size > max_scan_bytes:
+                continue
+            data = path.read_bytes()
+        except OSError:
+            continue
+        if b"\x00" in data:
+            continue
+        text = data.decode("utf-8", errors="ignore")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for marker in CONFLICT_MARKERS:
+                if line.startswith(marker):
+                    findings.append(
+                        Finding("merge-conflicts", "error", _rel(root, path), f"unresolved merge conflict marker: {marker.strip()}", line=lineno)
+                    )
+    return findings
+
+
 def check_large_files(root: Path, max_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
@@ -321,6 +345,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_local_links(root, ignore))
     if "secrets" not in disabled:
         findings.extend(check_secrets(root, ignore=ignore))
+    if "merge-conflicts" not in disabled:
+        findings.extend(check_merge_conflicts(root, ignore=ignore))
     if "large-files" not in disabled:
         findings.extend(check_large_files(root, max_bytes=max_file_bytes, ignore=ignore))
     return findings

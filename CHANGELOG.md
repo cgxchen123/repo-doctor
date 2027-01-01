@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.10.0] - 2027-01-01
+
+### 新增
+
+- 新增 `merge-conflicts` 检查：扫描文本文件行首的 Git 合并冲突标记（`<<<<<<< `、`||||||| `、`>>>>>>> `），报告文件与行号；`=======` 分隔行与行内出现的标记不报，二进制文件跳过
+- `CHECK_DESCRIPTIONS` 加入 `merge-conflicts`，配置 `disable`、`--disable` 与 `--list-checks` 自动支持；`run_all` 增加对应分支
+
 ## [0.9.0] - 2027-01-01
 
 ### 新增
