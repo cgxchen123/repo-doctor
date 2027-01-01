@@ -10,6 +10,7 @@ from repo_doctor.checks import (
     check_large_files,
     check_license_content,
     check_local_links,
+    check_markdown_fences,
     check_community_files,
     check_merge_conflicts,
     check_readme_image_alt,
@@ -427,6 +428,36 @@ class LocalLinkTests(RepoFixture):
     def test_html_link_inside_inline_code_ignored(self):
         write(self.root, "README.md", 'use `<img src="missing.png">` here\n')
         self.assertEqual(check_local_links(self.root), [])
+
+
+class MarkdownFenceTests(RepoFixture):
+    def test_closed_fences_pass(self):
+        write(self.root, "README.md", "# demo\n\n```python\nprint(1)\n```\n")
+        self.assertEqual(check_markdown_fences(self.root), [])
+
+    def test_unclosed_fence_reports_warning_with_line(self):
+        write(self.root, "README.md", "# demo\n\n```python\nprint(1)\n")
+        findings = check_markdown_fences(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "markdown-fences")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, "README.md")
+        self.assertEqual(findings[0].line, 3)
+        self.assertEqual(findings[0].message, "unclosed code fence opened at line 3")
+
+    def test_tilde_fence_closed_passes(self):
+        write(self.root, "docs/guide.md", "~~~\ncode\n~~~\n")
+        self.assertEqual(check_markdown_fences(self.root), [])
+
+    def test_mismatched_fence_char_reports_unclosed(self):
+        write(self.root, "README.md", "```\ncode\n~~~\n")
+        findings = check_markdown_fences(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].line, 1)
+
+    def test_ignore_pattern_skips_file(self):
+        write(self.root, "docs/generated.md", "```\ncode\n")
+        self.assertEqual(check_markdown_fences(self.root, ignore=("docs/generated.md",)), [])
 
 
 class SecretTests(RepoFixture):

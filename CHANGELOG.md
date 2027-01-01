@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.33.0] - 2027-01-01
+
+### 新增
+
+- 新增 `markdown-fences` 检查：Markdown 文件（`.md` / `.markdown`）中的代码围栏（```` ``` ```` 或 `~~~`）到文件结束仍未闭合时报 warning，精确到打开行号；关闭行须与打开行同字符且长度不短于打开行；支持 `ignore` 与 `disable`
+- `tests/test_checks.py` 新增 5 项检查测试（214 → 219）
+
 ## [0.32.0] - 2027-01-01
 
 ### 新增

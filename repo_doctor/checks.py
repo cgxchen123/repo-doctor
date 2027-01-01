@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, licenses, community files, links, secrets, merge conflicts, stale counts, workflow permissions and large files."""
+"""Repository health checks for README, README title, README image alt text, licenses, community files, links, Markdown code fences, secrets, merge conflicts, stale counts, workflow permissions and large files."""
 
 from __future__ import annotations
 
@@ -93,6 +93,7 @@ CHECK_DESCRIPTIONS = {
     "readme-title": "README starts with an H1 title",
     "readme-image-alt": "README images include alt text",
     "local-links": "broken local Markdown links (inline links and reference definitions)",
+    "markdown-fences": "unclosed Markdown code fences",
     "secrets": "possible AWS/Google/Stripe/Anthropic/OpenAI keys, GitHub/GitLab/npm/PyPI/Hugging Face/Slack tokens, Slack/Discord webhooks and private key blocks",
     "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
     "stale-counts": "documented file counts that no longer match the glob they describe",
@@ -128,6 +129,7 @@ HTML_LINK_RE = re.compile(
     re.IGNORECASE,
 )
 FENCE_RE = re.compile(r"^(```+|~~~+)")
+FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 
 
 def _iter_non_fence_lines(text: str):
@@ -402,6 +404,46 @@ def check_local_links(root: Path, ignore=()) -> list[Finding]:
     return findings
 
 
+def check_markdown_fences(root: Path, ignore=()) -> list[Finding]:
+    findings: list[Finding] = []
+    for path in _walk_files(root, ignore):
+        if path.suffix.lower() not in (".md", ".markdown"):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        fence_char = ""
+        fence_len = 0
+        fence_start = 0
+        for lineno, line in enumerate(text.splitlines(), 1):
+            match = FENCE_LINE_RE.match(line)
+            if not fence_char:
+                if match:
+                    fence_char = match.group(1)[0]
+                    fence_len = len(match.group(1))
+                    fence_start = lineno
+                continue
+            if (
+                match
+                and match.group(1)[0] == fence_char
+                and len(match.group(1)) >= fence_len
+                and not line.strip()[len(match.group(1)):].strip()
+            ):
+                fence_char = ""
+        if fence_char:
+            findings.append(
+                Finding(
+                    "markdown-fences",
+                    "warning",
+                    _rel(root, path),
+                    f"unclosed code fence opened at line {fence_start}",
+                    line=fence_start,
+                )
+            )
+    return findings
+
+
 def _is_text_file(path: Path) -> bool:
     return path.suffix.lower() in TEXT_SUFFIXES or path.name in (".env", ".env.example")
 
@@ -563,6 +605,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_readme_image_alt(root))
     if "local-links" not in disabled:
         findings.extend(check_local_links(root, ignore))
+    if "markdown-fences" not in disabled:
+        findings.extend(check_markdown_fences(root, ignore=ignore))
     if "secrets" not in disabled:
         findings.extend(check_secrets(root, ignore=ignore))
     if "merge-conflicts" not in disabled:
