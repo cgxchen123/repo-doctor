@@ -28,7 +28,7 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit] [--output PATH] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--init] [--exit-zero] [--version]
+repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit] [--output PATH] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--baseline PATH] [--write-baseline PATH] [--list-checks] [--init] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
@@ -44,6 +44,8 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit]
 | `--fail-on` | 最低失败级别：`error`、`warning` 或 `info`，默认取配置文件或 `error`；达到该级别即返回退出码 1 |
 | `--list-checks` | 列出全部检查项及说明后退出 |
 | `--init` | 在目标目录写入默认 `.repo-doctor.json` 模板后退出；目录不存在或配置已存在时报错并返回 2 |
+| `--baseline` | 只报告基线文件之外的新问题；基线由 `--write-baseline` 生成；只能配合单个路径；文件不存在或格式错误返回 2 |
+| `--write-baseline` | 把当前全部发现写入指定 JSON 基线文件后退出（返回 0）；写入失败返回 2 |
 | `--exit-zero` | 始终返回退出码 0，优先级高于 `--fail-on` |
 | `--version` | 打印版本号 |
 
@@ -72,6 +74,17 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit]
 配置文件不合法（JSON 语法错误、未知字段、未知检查名、非正数阈值或未知 `fail_on` 值）时，命令打印原因并以退出码 2 结束。
 
 也可以运行 `repo-doctor --init` 在目标目录生成默认模板，再按需修改。
+
+### 基线：只报告新增问题
+
+存量仓库可以先把当前发现记为基线，之后只对新增问题报警：
+
+```bash
+repo-doctor . --write-baseline .repo-doctor-baseline.json
+repo-doctor . --baseline .repo-doctor-baseline.json
+```
+
+基线文件是带 `version` 与 `findings` 列表的 JSON（每条记录 `check`、`path`、`message`），不记录行号，所以代码移动不会让旧问题重新出现；同一检查、路径与消息只记一条。修复问题后重新运行 `--write-baseline` 可以收紧基线。`--baseline` 与 `--write-baseline` 只能配合单个路径使用。
 
 ### 批量检查多个仓库
 

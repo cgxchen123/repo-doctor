@@ -455,6 +455,45 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
     return findings
 
 
+BASELINE_VERSION = 1
+
+
+def finding_fingerprint(finding: Finding) -> tuple:
+    return (finding.check, finding.path, finding.message)
+
+
+def baseline_payload(findings) -> dict:
+    entries = []
+    seen = set()
+    for finding in findings:
+        key = finding_fingerprint(finding)
+        if key in seen:
+            continue
+        seen.add(key)
+        entries.append({"check": finding.check, "path": finding.path, "message": finding.message})
+    entries.sort(key=lambda item: (item["check"], item["path"], item["message"]))
+    return {"version": BASELINE_VERSION, "findings": entries}
+
+
+def load_baseline(text: str) -> set:
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid baseline JSON: {exc}") from exc
+    if not isinstance(payload, dict) or payload.get("version") != BASELINE_VERSION or not isinstance(payload.get("findings"), list):
+        raise ValueError("invalid baseline file: expected version 1 and a findings list")
+    keys = set()
+    for item in payload["findings"]:
+        if not isinstance(item, dict) or not all(isinstance(item.get(key), str) for key in ("check", "path", "message")):
+            raise ValueError("invalid baseline entry: check, path and message must be strings")
+        keys.add((item["check"], item["path"], item["message"]))
+    return keys
+
+
+def filter_new_findings(findings, baseline_keys) -> list[Finding]:
+    return [finding for finding in findings if finding_fingerprint(finding) not in baseline_keys]
+
+
 def summarize(findings: list[Finding]) -> dict:
     counts = {"error": 0, "warning": 0, "info": 0}
     for finding in findings:

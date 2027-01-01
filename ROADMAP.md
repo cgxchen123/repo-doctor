@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.19.0（已完成）
+
+- [x] `--write-baseline PATH` 写出当前发现的基线 JSON 文件
+- [x] `--baseline PATH` 只报告新增问题，支持退出码按过滤后结果计算与格式错误返回 2
+
 ## 0.18.0（已完成）
 
 - [x] 新增 `workflow-permissions` 检查：workflow 未声明 `permissions` 时报 warning

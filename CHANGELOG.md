@@ -2,6 +2,14 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.19.0] - 2027-01-01
+
+### 新增
+
+- `--write-baseline PATH`：把当前全部发现写成基线 JSON 文件（`version: 1`、`findings: [{check, path, message}]`，去重排序）后退出 0
+- `--baseline PATH`：只报告基线之外的新问题，退出码按过滤后的结果计算；基线文件不存在或格式错误返回 2；只能配合单个路径
+- `checks.baseline_payload(findings)`、`load_baseline(text)`、`filter_new_findings(findings, keys)` 与 `BASELINE_VERSION` 常量
+
 ## [0.18.0] - 2027-01-01
 
 ### 新增

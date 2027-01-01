@@ -14,7 +14,10 @@ from repo_doctor.checks import (
     check_secrets,
     check_stale_counts,
     check_workflow_permissions,
+    baseline_payload,
     extract_headings,
+    filter_new_findings,
+    load_baseline,
     format_github,
     format_junit,
     format_report,
@@ -554,6 +557,46 @@ class ReportTests(RepoFixture):
         self.assertIn("workflow-permissions", checks)
         checks = {finding.check for finding in run_all(self.root, disabled=["workflow-permissions"])}
         self.assertNotIn("workflow-permissions", checks)
+
+    def test_baseline_payload_sorts_and_dedupes(self):
+        findings = [
+            Finding("secrets", "error", "b.txt", "x"),
+            Finding("local-links", "error", "README.md", "broken local link: missing.md", line=3),
+            Finding("secrets", "error", "b.txt", "x"),
+        ]
+        payload = baseline_payload(findings)
+        self.assertEqual(payload["version"], 1)
+        self.assertEqual(
+            payload["findings"],
+            [
+                {"check": "local-links", "path": "README.md", "message": "broken local link: missing.md"},
+                {"check": "secrets", "path": "b.txt", "message": "x"},
+            ],
+        )
+
+    def test_load_baseline_roundtrip(self):
+        findings = [Finding("secrets", "error", "b.txt", "x")]
+        keys = load_baseline(json.dumps(baseline_payload(findings)))
+        self.assertEqual(keys, {("secrets", "b.txt", "x")})
+        self.assertEqual(filter_new_findings(findings, keys), [])
+
+    def test_load_baseline_rejects_invalid_json(self):
+        with self.assertRaises(ValueError):
+            load_baseline("{not json")
+
+    def test_load_baseline_rejects_wrong_version(self):
+        with self.assertRaises(ValueError):
+            load_baseline(json.dumps({"version": 2, "findings": []}))
+
+    def test_load_baseline_rejects_bad_entry(self):
+        with self.assertRaises(ValueError):
+            load_baseline(json.dumps({"version": 1, "findings": [{"check": "secrets"}]}))
+
+    def test_filter_new_findings_keeps_new_ones(self):
+        known = Finding("secrets", "error", "b.txt", "x")
+        new = Finding("secrets", "error", "c.txt", "y")
+        keys = load_baseline(json.dumps(baseline_payload([known])))
+        self.assertEqual(filter_new_findings([known, new], keys), [new])
 
     def test_finding_to_dict_includes_line(self):
         finding = Finding("secrets", "error", "a.txt", "possible github-token committed", line=7)

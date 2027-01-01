@@ -398,6 +398,46 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("workflow does not declare permissions", out)
 
+    def test_write_baseline_and_filter_known(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        baseline = self.root / "baseline.json"
+        code, out, _ = self.run_cli([str(self.root), "--write-baseline", str(baseline)])
+        self.assertEqual(code, 0)
+        self.assertIn("wrote baseline", out)
+        payload = json.loads(baseline.read_text(encoding="utf-8"))
+        self.assertEqual(payload["version"], 1)
+        self.assertEqual(len(payload["findings"]), 1)
+        code, out, _ = self.run_cli([str(self.root), "--baseline", str(baseline)])
+        self.assertEqual(code, 0)
+        self.assertIn("no findings", out)
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n[bad2](other.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--baseline", str(baseline)])
+        self.assertEqual(code, 1)
+        self.assertIn("other.md", out)
+        self.assertNotIn("missing.md", out)
+
+    def test_baseline_missing_file_returns_2(self):
+        self.make_healthy()
+        code, _, err = self.run_cli([str(self.root), "--baseline", str(self.root / "nope.json")])
+        self.assertEqual(code, 2)
+        self.assertIn("cannot read baseline", err)
+
+    def test_baseline_invalid_json_returns_2(self):
+        self.make_healthy()
+        bad = self.root / "bad.json"
+        bad.write_text("{not json", encoding="utf-8")
+        code, _, err = self.run_cli([str(self.root), "--baseline", str(bad)])
+        self.assertEqual(code, 2)
+        self.assertIn("invalid baseline JSON", err)
+
+    def test_baseline_multiple_paths_returns_2(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            code, _, err = self.run_cli([str(self.root), other_dir, "--baseline", "b.json"])
+        self.assertEqual(code, 2)
+        self.assertIn("--baseline can only be used with a single path", err)
+
     def test_format_junit_output(self):
         self.make_healthy()
         write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")

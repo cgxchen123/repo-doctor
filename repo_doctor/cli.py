@@ -8,7 +8,20 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .checks import CHECK_DESCRIPTIONS, SEVERITY_RANK, format_github, format_junit, format_markdown, format_report, format_sarif, run_all, summarize
+from .checks import (
+    CHECK_DESCRIPTIONS,
+    SEVERITY_RANK,
+    baseline_payload,
+    filter_new_findings,
+    format_github,
+    format_junit,
+    format_markdown,
+    format_report,
+    format_sarif,
+    load_baseline,
+    run_all,
+    summarize,
+)
 from .config import CONFIG_NAME, DEFAULT_CONFIG_TEXT, ConfigError, resolve_config
 
 
@@ -51,6 +64,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="lowest severity that makes the command exit with status 1 (default: config value or error)",
     )
+    parser.add_argument(
+        "--baseline",
+        metavar="PATH",
+        help="only report findings that are not listed in this baseline JSON file",
+    )
+    parser.add_argument(
+        "--write-baseline",
+        metavar="PATH",
+        help="write the current findings to PATH as a baseline JSON file and exit",
+    )
     parser.add_argument("--list-checks", action="store_true", help="list available checks and exit")
     parser.add_argument("--init", action="store_true", help="write a default .repo-doctor.json in the target directory and exit")
     parser.add_argument("--exit-zero", action="store_true", help="always exit with status 0 even when errors are found")
@@ -89,6 +112,22 @@ def main(argv=None) -> int:
     if len(paths) > 1 and args.config:
         print("repo-doctor: --config can only be used with a single path", file=sys.stderr)
         return 2
+    if len(paths) > 1 and args.baseline:
+        print("repo-doctor: --baseline can only be used with a single path", file=sys.stderr)
+        return 2
+    if len(paths) > 1 and args.write_baseline:
+        print("repo-doctor: --write-baseline can only be used with a single path", file=sys.stderr)
+        return 2
+    baseline_keys = None
+    if args.baseline:
+        try:
+            baseline_keys = load_baseline(Path(args.baseline).read_text(encoding="utf-8"))
+        except OSError as exc:
+            print(f"repo-doctor: cannot read baseline {args.baseline}: {exc}", file=sys.stderr)
+            return 2
+        except ValueError as exc:
+            print(f"repo-doctor: {exc}", file=sys.stderr)
+            return 2
     if args.max_file_mb is not None and args.max_file_mb <= 0:
         print("repo-doctor: --max-file-mb must be positive", file=sys.stderr)
         return 2
@@ -97,6 +136,7 @@ def main(argv=None) -> int:
         print(f"repo-doctor: unknown check name(s): {', '.join(unknown_checks)}", file=sys.stderr)
         return 2
     reports = []
+    raw_reports = []
     thresholds = []
     for raw in paths:
         root = Path(raw).resolve()
@@ -114,10 +154,22 @@ def main(argv=None) -> int:
         max_bytes = int(max_file_mb * 1024 * 1024)
         ignore = config.ignore + tuple(args.ignore or ())
         disabled = config.disable + tuple(args.disable or ())
-        findings = run_all(root, max_file_bytes=max_bytes, ignore=ignore, disabled=disabled)
+        raw_findings = run_all(root, max_file_bytes=max_bytes, ignore=ignore, disabled=disabled)
+        findings = filter_new_findings(raw_findings, baseline_keys) if baseline_keys is not None else raw_findings
         fail_on = args.fail_on or config.fail_on or "error"
         reports.append((root, findings))
+        raw_reports.append((root, raw_findings))
         thresholds.append((SEVERITY_RANK[fail_on], findings))
+    if args.write_baseline:
+        payload = baseline_payload(raw_reports[0][1])
+        target = Path(args.write_baseline)
+        try:
+            target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except OSError as exc:
+            print(f"repo-doctor: cannot write {target}: {exc}", file=sys.stderr)
+            return 2
+        print(f"repo-doctor: wrote baseline {target} ({len(payload['findings'])} finding(s))")
+        return 0
     output_format = "json" if args.json else (args.format or "text")
     if output_format == "json":
         if len(reports) == 1:
