@@ -1,5 +1,11 @@
 # Roadmap
 
+## 0.37.0（已完成）
+
+- [x] 新增 `workflow-job-timeout` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `jobs:` 下的 job 没有设置 `timeout-minutes` 时报 warning，精确到 job 定义行号；注释行与步骤 `with:` 里的同名输入不算；支持 `ignore` 与 `disable`
+- [x] 8 个仓库的 workflow job 均设置 `timeout-minutes`
+- [x] 新增 7 项检查测试（238 → 245），8 个本地仓库扫描保持 0 findings
+
 ## 0.36.0（已完成）
 
 - [x] 新增 `license-mismatch` 检查：根目录 `package.json` 的 `license` 字段与 LICENSE 文件内容不一致时报 warning；支持常见 SPDX 标识，`UNLICENSED`、组合表达式或未知标识跳过；支持 `disable`

@@ -2,6 +2,14 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.37.0] - 2027-01-02
+
+### 新增
+
+- 新增 `workflow-job-timeout` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `jobs:` 下的 job 没有设置 `timeout-minutes` 时报 warning，精确到 job 定义行号；注释行与步骤 `with:` 里的同名输入不算；支持 `ignore` 与 `disable`
+- `.github/workflows/ci.yml` 的 `test` job 设置 `timeout-minutes: 15`
+- `tests/test_checks.py` 新增 7 项检查测试（238 → 245）
+
 ## [0.36.0] - 2027-01-02
 
 ### 新增

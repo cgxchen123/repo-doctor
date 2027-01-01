@@ -22,6 +22,7 @@ from repo_doctor.checks import (
     check_secrets,
     check_stale_counts,
     check_workflow_action_refs,
+    check_workflow_job_timeout,
     check_workflow_permissions,
     baseline_payload,
     extract_headings,
@@ -828,6 +829,78 @@ class WorkflowActionRefTests(RepoFixture):
         self.assertIn("workflow-action-refs", checks)
         checks = {finding.check for finding in run_all(self.root, disabled=["workflow-action-refs"])}
         self.assertNotIn("workflow-action-refs", checks)
+
+
+class WorkflowJobTimeoutTests(RepoFixture):
+    def test_jobs_with_timeout_pass(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      - run: echo ok\n"
+            "  build:\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n    steps:\n      - run: echo ok\n",
+        )
+        self.assertEqual(check_workflow_job_timeout(self.root), [])
+
+    def test_missing_timeout_reported_with_line(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
+        )
+        findings = check_workflow_job_timeout(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "workflow-job-timeout")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, ".github/workflows/ci.yml")
+        self.assertEqual(findings[0].line, 5)
+        self.assertIn("job test has no timeout-minutes", findings[0].message)
+
+    def test_only_jobs_missing_timeout_reported(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yaml",
+            "name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
+        )
+        findings = check_workflow_job_timeout(self.root)
+        self.assertEqual([(f.line, f.message.split(" ")[1]) for f in findings], [(6, "build")])
+
+    def test_quoted_timeout_value_passes(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            'name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n    timeout-minutes: "30"\n    steps:\n      - run: echo ok\n',
+        )
+        self.assertEqual(check_workflow_job_timeout(self.root), [])
+
+    def test_commented_timeout_and_step_input_ignored(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n    # timeout-minutes: 15\n    steps:\n      - uses: some/action@v1\n        with:\n          timeout-minutes: 5\n",
+        )
+        findings = check_workflow_job_timeout(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("job test has no timeout-minutes", findings[0].message)
+
+    def test_top_level_keys_after_jobs_ignored(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\nenv:\n  timeout-minutes: 5\n",
+        )
+        self.assertEqual(check_workflow_job_timeout(self.root), [])
+
+    def test_ignore_and_disable(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
+        )
+        self.assertEqual(check_workflow_job_timeout(self.root, ignore=[".github/workflows/**"]), [])
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("workflow-job-timeout", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["workflow-job-timeout"])}
+        self.assertNotIn("workflow-job-timeout", checks)
 
 
 class ReportTests(RepoFixture):

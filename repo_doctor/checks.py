@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs and large files."""
+"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts and large files."""
 
 from __future__ import annotations
 
@@ -101,6 +101,7 @@ CHECK_DESCRIPTIONS = {
     "stale-counts": "documented file counts that no longer match the glob they describe",
     "workflow-permissions": "GitHub Actions workflows that do not declare permissions",
     "workflow-action-refs": "GitHub Actions uses: references that point at a moving branch instead of a tag or SHA",
+    "workflow-job-timeout": "GitHub Actions jobs that do not set timeout-minutes",
     "large-files": "files larger than the configured size limit",
 }
 
@@ -765,6 +766,84 @@ def check_workflow_action_refs(root: Path, ignore=()) -> list[Finding]:
     return findings
 
 
+JOBS_KEY_RE = re.compile(r"^jobs\s*:\s*(?:#.*)?$")
+JOB_KEY_RE = re.compile(r"^(\s+)([A-Za-z_][\w-]*)\s*:\s*(?:#.*)?$")
+TIMEOUT_RE = re.compile(r"^\s*timeout-minutes\s*:")
+
+
+def _iter_workflow_jobs(text: str):
+    jobs = []
+    in_jobs = False
+    job_indent = None
+    prop_indent = None
+    current = None
+    for number, line in enumerate(text.splitlines(), start=1):
+        stripped = line.strip()
+        if not in_jobs:
+            if JOBS_KEY_RE.match(line):
+                in_jobs = True
+                job_indent = None
+                prop_indent = None
+                current = None
+            continue
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if indent == 0:
+            if current is not None:
+                jobs.append(tuple(current))
+            current = None
+            in_jobs = False
+            continue
+        if job_indent is None:
+            job_indent = indent
+        if indent == job_indent:
+            match = JOB_KEY_RE.match(line)
+            if match:
+                if current is not None:
+                    jobs.append(tuple(current))
+                current = [match.group(2), number, False]
+                prop_indent = None
+            continue
+        if current is not None:
+            if prop_indent is None:
+                prop_indent = indent
+            if indent == prop_indent and TIMEOUT_RE.match(line):
+                current[2] = True
+    if current is not None:
+        jobs.append(tuple(current))
+    return jobs
+
+
+def check_workflow_job_timeout(root: Path, ignore=()) -> list[Finding]:
+    findings: list[Finding] = []
+    workflow_dir = root / WORKFLOW_DIR
+    if not workflow_dir.is_dir():
+        return findings
+    for path in sorted(workflow_dir.iterdir()):
+        if not path.is_file() or path.suffix.lower() not in (".yml", ".yaml"):
+            continue
+        rel = _rel(root, path)
+        if _matches_ignore(rel, ignore):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for name, line, has_timeout in _iter_workflow_jobs(text):
+            if not has_timeout:
+                findings.append(
+                    Finding(
+                        "workflow-job-timeout",
+                        "warning",
+                        rel,
+                        f"job {name} has no timeout-minutes; GitHub Actions defaults to 360 minutes",
+                        line=line,
+                    )
+                )
+    return findings
+
+
 def check_large_files(root: Path, max_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
@@ -812,6 +891,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_workflow_permissions(root, ignore=ignore))
     if "workflow-action-refs" not in disabled:
         findings.extend(check_workflow_action_refs(root, ignore=ignore))
+    if "workflow-job-timeout" not in disabled:
+        findings.extend(check_workflow_job_timeout(root, ignore=ignore))
     if "large-files" not in disabled:
         findings.extend(check_large_files(root, max_bytes=max_file_bytes, ignore=ignore))
     return findings
