@@ -36,7 +36,7 @@ class ConfigTests(unittest.TestCase):
         write(self.root, "LICENSE", "MIT License\n")
         write(self.root, ".gitignore", "__pycache__/\n")
         write(self.root, "CONTRIBUTING.md", "contributing\n")
-        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
 
     def write_config(self, data, name=".repo-doctor.json"):
         path = self.root / name
@@ -150,7 +150,7 @@ class ConfigTests(unittest.TestCase):
         write(self.root, "README.md", GOOD_README)
         write(self.root, "LICENSE", "MIT License\n")
         write(self.root, "CONTRIBUTING.md", "contributing\n")
-        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
 
     def test_fail_on_from_config(self):
         self.make_warning_repo()
@@ -188,7 +188,7 @@ class ConfigTests(unittest.TestCase):
             write(other, "README.md", GOOD_README)
             write(other, "LICENSE", "MIT License\n")
             write(other, "CONTRIBUTING.md", "contributing\n")
-            write(other, ".github/workflows/ci.yml", "name: ci\n")
+            write(other, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
             (other / ".repo-doctor.json").write_text(json.dumps({"fail_on": "warning"}), encoding="utf-8")
             code, _, _ = self.run_cli([str(self.root), str(other)])
             self.assertEqual(code, 1)

@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.18.0（已完成）
+
+- [x] 新增 `workflow-permissions` 检查：workflow 未声明 `permissions` 时报 warning
+- [x] 单元测试覆盖有/无 permissions、注释行不算、ignore 与 disable
+
 ## 0.17.0（已完成）
 
 - [x] `--format junit` 输出 JUnit XML，供 CI 测试报告组件直接展示

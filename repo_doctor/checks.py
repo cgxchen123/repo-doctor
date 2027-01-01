@@ -1,4 +1,4 @@
-"""Repository health checks for README, licenses, links, secrets, merge conflicts, stale counts and large files."""
+"""Repository health checks for README, licenses, links, secrets, merge conflicts, stale counts, workflow permissions and large files."""
 
 from __future__ import annotations
 
@@ -81,6 +81,7 @@ CHECK_DESCRIPTIONS = {
     "secrets": "possible AWS keys, GitHub/npm/Slack tokens, Slack webhooks and private key blocks",
     "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
     "stale-counts": "documented file counts that no longer match the glob they describe",
+    "workflow-permissions": "GitHub Actions workflows that do not declare permissions",
     "large-files": "files larger than the configured size limit",
 }
 
@@ -388,6 +389,38 @@ def check_stale_counts(root: Path, ignore=()) -> list[Finding]:
     return findings
 
 
+WORKFLOW_DIR = ".github/workflows"
+PERMISSIONS_RE = re.compile(r"^\s*permissions\s*:")
+
+
+def check_workflow_permissions(root: Path, ignore=()) -> list[Finding]:
+    findings: list[Finding] = []
+    workflow_dir = root / WORKFLOW_DIR
+    if not workflow_dir.is_dir():
+        return findings
+    for path in sorted(workflow_dir.iterdir()):
+        if not path.is_file() or path.suffix.lower() not in (".yml", ".yaml"):
+            continue
+        rel = _rel(root, path)
+        if _matches_ignore(rel, ignore):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        lines = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+        if not any(PERMISSIONS_RE.match(line) for line in lines):
+            findings.append(
+                Finding(
+                    "workflow-permissions",
+                    "warning",
+                    rel,
+                    "workflow does not declare permissions; add a top-level permissions block",
+                )
+            )
+    return findings
+
+
 def check_large_files(root: Path, max_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
@@ -415,6 +448,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_merge_conflicts(root, ignore=ignore))
     if "stale-counts" not in disabled:
         findings.extend(check_stale_counts(root, ignore=ignore))
+    if "workflow-permissions" not in disabled:
+        findings.extend(check_workflow_permissions(root, ignore=ignore))
     if "large-files" not in disabled:
         findings.extend(check_large_files(root, max_bytes=max_file_bytes, ignore=ignore))
     return findings

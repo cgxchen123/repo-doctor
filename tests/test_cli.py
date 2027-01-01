@@ -37,7 +37,7 @@ class CliTests(unittest.TestCase):
         write(root, "LICENSE", "MIT License\n")
         write(root, ".gitignore", "__pycache__/\n")
         write(root, "CONTRIBUTING.md", "contributing\n")
-        write(root, ".github/workflows/ci.yml", "name: ci\n")
+        write(root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
 
     def make_healthy(self):
         self.make_healthy_in(self.root)
@@ -311,7 +311,7 @@ class CliTests(unittest.TestCase):
         write(self.root, "README.md", GOOD_README)
         write(self.root, "LICENSE", "MIT License\n")
         write(self.root, "CONTRIBUTING.md", "contributing\n")
-        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
         code, out, _ = self.run_cli([str(self.root)])
         self.assertEqual(code, 0)
         self.assertIn("1 warning(s)", out)
@@ -322,7 +322,7 @@ class CliTests(unittest.TestCase):
         write(self.root, "README.md", GOOD_README)
         write(self.root, "LICENSE", "MIT License\n")
         write(self.root, ".gitignore", "__pycache__/\n")
-        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
         code, out, _ = self.run_cli([str(self.root)])
         self.assertEqual(code, 0)
         self.assertIn("1 info", out)
@@ -342,7 +342,7 @@ class CliTests(unittest.TestCase):
             write(other, "README.md", GOOD_README)
             write(other, "LICENSE", "MIT License\n")
             write(other, "CONTRIBUTING.md", "contributing\n")
-            write(other, ".github/workflows/ci.yml", "name: ci\n")
+            write(other, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
             code, _, _ = self.run_cli([str(self.root), str(other), "--fail-on", "warning"])
             self.assertEqual(code, 1)
 
@@ -387,6 +387,16 @@ class CliTests(unittest.TestCase):
             self.assertEqual(code, 0)
             payload = json.loads(out)
             self.assertEqual(len(payload["runs"]), 2)
+
+    def test_disable_workflow_permissions(self):
+        self.make_healthy()
+        write(self.root, ".github/workflows/ci.yml", "name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n")
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("workflow does not declare permissions", out)
+        code, out, _ = self.run_cli([str(self.root), "--disable", "workflow-permissions"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("workflow does not declare permissions", out)
 
     def test_format_junit_output(self):
         self.make_healthy()

@@ -13,6 +13,7 @@ from repo_doctor.checks import (
     check_required_files,
     check_secrets,
     check_stale_counts,
+    check_workflow_permissions,
     extract_headings,
     format_github,
     format_junit,
@@ -52,7 +53,7 @@ class RepoFixture(unittest.TestCase):
         write(self.root, "LICENSE", "MIT License\n")
         write(self.root, ".gitignore", "__pycache__/\n")
         write(self.root, "CONTRIBUTING.md", "contributing\n")
-        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
 
 
 class RequiredFilesTests(RepoFixture):
@@ -523,6 +524,36 @@ class ReportTests(RepoFixture):
         self.assertEqual(len(payload.findall("testsuite")), 2)
         self.assertEqual(payload.get("tests"), "2")
         self.assertEqual(payload.get("failures"), "1")
+
+    def test_workflow_with_permissions_passes(self):
+        write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\njobs: {}\n")
+        self.assertEqual(check_workflow_permissions(self.root), [])
+
+    def test_workflow_without_permissions_reported(self):
+        write(self.root, ".github/workflows/ci.yml", "name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n")
+        findings = check_workflow_permissions(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "workflow-permissions")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, ".github/workflows/ci.yml")
+        self.assertIn("does not declare permissions", findings[0].message)
+
+    def test_commented_permissions_do_not_count(self):
+        write(self.root, ".github/workflows/ci.yaml", "name: ci\n# permissions: write-all\njobs: {}\n")
+        findings = check_workflow_permissions(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].path, ".github/workflows/ci.yaml")
+
+    def test_ignore_pattern_skips_workflow(self):
+        write(self.root, ".github/workflows/ci.yml", "name: ci\njobs: {}\n")
+        self.assertEqual(check_workflow_permissions(self.root, ignore=[".github/workflows/**"]), [])
+
+    def test_run_all_includes_and_disable_skips(self):
+        write(self.root, ".github/workflows/ci.yml", "name: ci\njobs: {}\n")
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("workflow-permissions", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["workflow-permissions"])}
+        self.assertNotIn("workflow-permissions", checks)
 
     def test_finding_to_dict_includes_line(self):
         finding = Finding("secrets", "error", "a.txt", "possible github-token committed", line=7)

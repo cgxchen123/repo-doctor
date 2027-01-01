@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repo-doctor"
-version = "0.17.0"
+version = "0.18.0"
 description = "Repository health checker: README, license, local links, secrets, merge conflicts, stale counts and large files"
 readme = "README.md"
 requires-python = ">=3.10"

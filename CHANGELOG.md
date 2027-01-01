@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.18.0] - 2027-01-01
+
+### 新增
+
+- 新增 `workflow-permissions` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 没有声明 `permissions`（非注释行）时报 warning，提示补充顶层 `permissions` 块；支持 `ignore` 与 `--disable workflow-permissions`
+- `CHECK_DESCRIPTIONS` 加入 `workflow-permissions`，`run_all` 增加对应分支
+
 ## [0.17.0] - 2027-01-01
 
 ### 新增
