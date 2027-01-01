@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.11.0] - 2027-01-01
+
+### 新增
+
+- 新增 `stale-counts` 检查：识别 Markdown 里的 `<!-- repo-doctor:count N "glob" -->` 标记，按 glob 重新统计匹配文件数，不一致时报 error 并给出行号；支持多个 glob（并集去重）、`**` 递归、跳过围栏代码块与忽略路径；无效模式（绝对路径或含 `..`）报 `invalid count pattern`
+- `CHECK_DESCRIPTIONS` 加入 `stale-counts`，配置 `disable`、`--disable` 与 `--list-checks` 自动支持；`run_all` 增加对应分支
+
 ## [0.10.0] - 2027-01-01
 
 ### 新增

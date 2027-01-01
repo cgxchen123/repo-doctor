@@ -10,6 +10,7 @@ from repo_doctor.checks import (
     check_readme_sections,
     check_required_files,
     check_secrets,
+    check_stale_counts,
     extract_headings,
     format_github,
     format_report,
@@ -309,6 +310,51 @@ class MergeConflictTests(RepoFixture):
         write(self.root, "app.py", "<<<<<<< HEAD\n")
         findings = run_all(self.root, disabled=["merge-conflicts"])
         self.assertFalse(any(f.check == "merge-conflicts" for f in findings))
+
+
+class StaleCountTests(RepoFixture):
+    def test_matching_count_has_no_findings(self):
+        write(self.root, "docs/a.md", "# a\n")
+        write(self.root, "docs/b.md", "# b\n")
+        write(self.root, "README.md", 'total: 2 <!-- repo-doctor:count 2 "docs/*.md" -->\n')
+        self.assertEqual(check_stale_counts(self.root), [])
+
+    def test_mismatched_count_reports_line(self):
+        write(self.root, "docs/a.md", "# a\n")
+        write(self.root, "README.md", 'intro\ntotal: 5 <!-- repo-doctor:count 5 "docs/*.md" -->\n')
+        findings = check_stale_counts(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].severity, "error")
+        self.assertEqual(findings[0].line, 2)
+        self.assertIn("expected 5, matched 1", findings[0].message)
+
+    def test_recursive_glob_counts_nested_files(self):
+        write(self.root, "2026/01-January/python/a.md", "# a\n")
+        write(self.root, "2026/02-February/python/b.md", "# b\n")
+        write(self.root, "2026/top.md", "# top\n")
+        write(self.root, "README.md", 'total: 3 <!-- repo-doctor:count 3 "2026/**/*.md" -->\n')
+        self.assertEqual(check_stale_counts(self.root), [])
+
+    def test_multiple_globs_are_deduplicated(self):
+        write(self.root, "docs/a.md", "# a\n")
+        write(self.root, "docs/b.md", "# b\n")
+        write(self.root, "README.md", 'total: 2 <!-- repo-doctor:count 2 "docs/*.md" "docs/a.md" -->\n')
+        self.assertEqual(check_stale_counts(self.root), [])
+
+    def test_marker_inside_code_block_ignored(self):
+        write(self.root, "README.md", '```\n<!-- repo-doctor:count 9 "docs/*.md" -->\n```\n')
+        self.assertEqual(check_stale_counts(self.root), [])
+
+    def test_invalid_pattern_reported(self):
+        write(self.root, "README.md", 'total: 1 <!-- repo-doctor:count 1 "../outside/*.md" -->\n')
+        findings = check_stale_counts(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("invalid count pattern", findings[0].message)
+
+    def test_stale_counts_can_be_disabled(self):
+        write(self.root, "README.md", 'total: 9 <!-- repo-doctor:count 9 "docs/*.md" -->\n')
+        findings = run_all(self.root, disabled=["stale-counts"])
+        self.assertFalse(any(f.check == "stale-counts" for f in findings))
 
 
 class LargeFileTests(RepoFixture):

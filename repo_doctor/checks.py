@@ -1,8 +1,9 @@
-"""Repository health checks for README, licenses, links, secrets, merge conflicts and large files."""
+"""Repository health checks for README, licenses, links, secrets, merge conflicts, stale counts and large files."""
 
 from __future__ import annotations
 
 import fnmatch
+import glob
 import os
 import re
 from dataclasses import dataclass
@@ -72,10 +73,13 @@ CHECK_DESCRIPTIONS = {
     "local-links": "broken local Markdown links (inline links and reference definitions)",
     "secrets": "possible AWS access keys, GitHub/Slack tokens and private key blocks",
     "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
+    "stale-counts": "documented file counts that no longer match the glob they describe",
     "large-files": "files larger than the configured size limit",
 }
 
 CONFLICT_MARKERS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
+COUNT_MARKER_RE = re.compile(r"<!--\s*repo-doctor:count\s+(\d+)\s+((?:\"[^\"]+\"\s*)+)-->")
+COUNT_GLOB_RE = re.compile(r"\"([^\"]+)\"")
 
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
@@ -322,6 +326,61 @@ def check_merge_conflicts(root: Path, max_scan_bytes: int = 1_000_000, ignore=()
     return findings
 
 
+def _count_matches(root: Path, patterns, ignore=()) -> tuple[int, list[str]]:
+    matched = set()
+    invalid = []
+    for pattern in patterns:
+        pure = pattern.strip()
+        if not pure or pure.startswith("/") or ".." in Path(pure).parts or "\\" in pure:
+            invalid.append(pattern)
+            continue
+        try:
+            candidates = glob.glob(pure, root_dir=root, recursive=True)
+        except (ValueError, NotImplementedError):
+            invalid.append(pattern)
+            continue
+        for rel in candidates:
+            parts = Path(rel).parts
+            if any(part in SKIP_DIRS for part in parts):
+                continue
+            rel_posix = Path(rel).as_posix()
+            if ignore and _matches_ignore(rel_posix, ignore):
+                continue
+            if (root / rel).is_file():
+                matched.add(rel_posix)
+    return len(matched), invalid
+
+
+def check_stale_counts(root: Path, ignore=()) -> list[Finding]:
+    findings: list[Finding] = []
+    for path in _walk_files(root, ignore):
+        if path.suffix.lower() not in (".md", ".markdown"):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for lineno, raw_line in _iter_non_fence_lines(text):
+            for match in COUNT_MARKER_RE.finditer(raw_line):
+                expected = int(match.group(1))
+                patterns = COUNT_GLOB_RE.findall(match.group(2))
+                actual, invalid = _count_matches(root, patterns, ignore)
+                rel = _rel(root, path)
+                for bad in invalid:
+                    findings.append(Finding("stale-counts", "error", rel, f"invalid count pattern: {bad}", line=lineno))
+                if not invalid and expected != actual:
+                    findings.append(
+                        Finding(
+                            "stale-counts",
+                            "error",
+                            rel,
+                            f"count mismatch: expected {expected}, matched {actual} file(s)",
+                            line=lineno,
+                        )
+                    )
+    return findings
+
+
 def check_large_files(root: Path, max_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
@@ -347,6 +406,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_secrets(root, ignore=ignore))
     if "merge-conflicts" not in disabled:
         findings.extend(check_merge_conflicts(root, ignore=ignore))
+    if "stale-counts" not in disabled:
+        findings.extend(check_stale_counts(root, ignore=ignore))
     if "large-files" not in disabled:
         findings.extend(check_large_files(root, max_bytes=max_file_bytes, ignore=ignore))
     return findings

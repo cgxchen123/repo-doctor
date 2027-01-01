@@ -118,8 +118,24 @@ class CliTests(unittest.TestCase):
     def test_list_checks_lists_all_names(self):
         code, out, _ = self.run_cli(["--list-checks"])
         self.assertEqual(code, 0)
-        for name in ("required-files", "readme-sections", "local-links", "secrets", "merge-conflicts", "large-files"):
+        for name in ("required-files", "readme-sections", "local-links", "secrets", "merge-conflicts", "stale-counts", "large-files"):
             self.assertIn(name, out)
+
+    def test_stale_count_reported_as_error(self):
+        self.make_healthy()
+        write(self.root, "docs/a.md", "# a\n")
+        write(self.root, "README.md", GOOD_README + '\ntotal: 5 <!-- repo-doctor:count 5 "docs/*.md" -->\n')
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 1)
+        self.assertIn("stale-counts README.md:", out)
+        self.assertIn("expected 5, matched 1", out)
+
+    def test_stale_count_matching_exits_zero(self):
+        self.make_healthy()
+        write(self.root, "docs/a.md", "# a\n")
+        write(self.root, "README.md", GOOD_README + '\ntotal: 1 <!-- repo-doctor:count 1 "docs/*.md" -->\n')
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
 
     def test_merge_conflict_reported_as_error(self):
         self.make_healthy()

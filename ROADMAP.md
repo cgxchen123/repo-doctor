@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.11.0（已完成）
+
+- [x] 新增 `stale-counts` 检查：Markdown 中 `<!-- repo-doctor:count N "glob" -->` 标记与实际文件数不一致时报 error
+- [x] 支持多个 glob（并集去重）、`**` 递归、代码块跳过与无效模式提示
+
 ## 0.10.0（已完成）
 
 - [x] 新增 `merge-conflicts` 检查：行首 Git 冲突标记（`<<<<<<<`、`|||||||`、`>>>>>>>`）报告文件与行号
@@ -61,5 +66,4 @@
 
 ## 下一步
 
-- [ ] 增加 README 中过期数字检查（如「N 篇文章」与实际文件数不一致）
 - [ ] 发布到 PyPI，提供 `pipx install repo-doctor`
