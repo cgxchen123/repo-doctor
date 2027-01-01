@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.30.1（已完成）
+
+- [x] 修复 `readme-sections` 与 `readme-title` 对 `README.rst` / `README.txt` / `README` 的误报：只对 Markdown README（`README.md`）生效
+- [x] 新增 2 项非 Markdown README 跳过测试（201 → 203），8 个本地仓库扫描保持 0 findings
+
 ## 0.30.0（已完成）
 
 - [x] `--list-checks` 支持 `--json` / `--format json` 输出机器可读检查清单（`{"checks": [{"name", "description"}]}`）

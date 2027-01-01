@@ -293,7 +293,7 @@ def extract_headings(text: str) -> list[str]:
 
 def check_readme_sections(root: Path) -> list[Finding]:
     readme = _first_existing(root, README_NAMES)
-    if readme is None:
+    if readme is None or not readme.lower().endswith(".md"):
         return []
     text = (root / readme).read_text(encoding="utf-8", errors="replace")
     headings = extract_headings(text)
@@ -306,7 +306,7 @@ def check_readme_sections(root: Path) -> list[Finding]:
 
 def check_readme_title(root: Path) -> list[Finding]:
     readme = _first_existing(root, README_NAMES)
-    if readme is None:
+    if readme is None or not readme.lower().endswith(".md"):
         return []
     text = (root / readme).read_text(encoding="utf-8", errors="replace")
     first = next((line.strip() for _, line in _iter_non_fence_lines(text) if line.strip()), "")

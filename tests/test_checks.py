@@ -202,6 +202,10 @@ class ReadmeSectionTests(RepoFixture):
     def test_missing_readme_returns_no_section_findings(self):
         self.assertEqual(check_readme_sections(self.root), [])
 
+    def test_non_markdown_readme_skipped(self):
+        write(self.root, "README.rst", "Demo\n====\n\nInstall\n-------\n")
+        self.assertEqual(check_readme_sections(self.root), [])
+
 
 class ReadmeTitleTests(RepoFixture):
     def test_missing_h1_reports_warning(self):
@@ -223,6 +227,10 @@ class ReadmeTitleTests(RepoFixture):
         self.assertIn("does not start with an H1 title", findings[0].message)
 
     def test_missing_readme_returns_no_findings(self):
+        self.assertEqual(check_readme_title(self.root), [])
+
+    def test_non_markdown_readme_skipped(self):
+        write(self.root, "README.rst", "Demo\n====\n\nInstall\n-------\n")
         self.assertEqual(check_readme_title(self.root), [])
 
 

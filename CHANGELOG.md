@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.30.1] - 2027-01-01
+
+### 修复
+
+- `readme-sections` 与 `readme-title` 只对 Markdown README（`README.md`）生效：`README.rst` / `README.txt` / `README` 不再按 Markdown 标题规则误报缺章节或缺一级标题
+- `tests/test_checks.py` 新增 2 项非 Markdown README 跳过测试（201 → 203）
+
 ## [0.30.0] - 2027-01-01
 
 ### 新增
