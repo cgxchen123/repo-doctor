@@ -5,7 +5,7 @@
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
 - 9 类检查：必需文件、社区文件、README 章节、本地链接、密钥模式、合并冲突、文档数字、工作流权限、大文件
 - 输出文本、`--json` 或 `--format markdown` / `github` / `sarif` / `junit` 报告，可直接接进 CI 当门禁
-- 支持 `.repo-doctor.json` 配置忽略路径、关闭检查项与调整大文件阈值
+- 支持 `.repo-doctor.json` 或 `pyproject.toml` 的 `[tool.repo-doctor]` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist` 等目录
 
 ## 快速开始
@@ -38,7 +38,7 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit]
 | `--format` | 输出格式：`text`（默认）、`json`、`markdown`、`github`（GitHub Actions 注解）、`sarif`（SARIF 2.1.0）或 `junit`（JUnit XML） |
 | `--output` | 把报告写入指定文件而不是标准输出；写入失败报错并返回 2 |
 | `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
-| `--config` | 指定配置文件路径，默认读取仓库根目录的 `.repo-doctor.json` |
+| `--config` | 指定 JSON 配置文件路径，默认依次读取仓库根目录的 `.repo-doctor.json` 与 `pyproject.toml` 的 `[tool.repo-doctor]` |
 | `--ignore` | 追加忽略路径模式（可重复），与配置文件的 `ignore` 合并 |
 | `--disable` | 关闭指定检查项（可重复），与配置文件的 `disable` 合并；未知检查名报错并返回 2 |
 | `--fail-on` | 最低失败级别：`error`、`warning` 或 `info`，默认取配置文件或 `error`；达到该级别即返回退出码 1 |
@@ -73,7 +73,20 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit]
 | `fail_on` | 最低失败级别，可选 `error`、`warning`、`info`；CLI 的 `--fail-on` 优先于该值 |
 | `baseline` | 基线文件路径（相对仓库根目录），等价于命令行的 `--baseline`；CLI 的 `--baseline` 优先于该值；多路径时每个仓库读取各自的配置；文件不存在或格式错误返回 2 |
 
-配置文件不合法（JSON 语法错误、未知字段、未知检查名、非正数阈值或未知 `fail_on` 值）时，命令打印原因并以退出码 2 结束。
+也可以把同样的配置写在 `pyproject.toml` 的 `[tool.repo-doctor]` 表中（Python 3.11+ 自动读取；未内置 `tomllib` 的 Python 3.10 会忽略该表，请改用 `.repo-doctor.json`）：
+
+```toml
+[tool.repo-doctor]
+ignore = ["docs/generated/**"]
+disable = ["secrets"]
+max_file_mb = 2.0
+fail_on = "warning"
+baseline = "repo-doctor-baseline.json"
+```
+
+读取顺序：`--config PATH` → `.repo-doctor.json` → `pyproject.toml` 的 `[tool.repo-doctor]` → 默认值；字段与校验规则同上。
+
+配置文件不合法（JSON/TOML 语法错误、未知字段、未知检查名、非正数阈值或未知 `fail_on` 值）时，命令打印原因并以退出码 2 结束。
 
 也可以运行 `repo-doctor --init` 在目标目录生成默认模板，再按需修改。
 
@@ -127,7 +140,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install repo-doctor
-        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.23.1.tar.gz
+        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.24.0.tar.gz
       - name: Repository health
         run: repo-doctor . --format github
 ```
@@ -231,7 +244,7 @@ $ python -m repo_doctor . --format markdown
 ```text
 repo_doctor/
   checks.py     # 九类检查、Finding 数据结构、汇总与报告格式化
-  config.py     # .repo-doctor.json 配置加载与校验
+  config.py     # .repo-doctor.json 与 pyproject.toml 配置加载与校验
   cli.py        # argparse 命令行入口
   __main__.py   # python -m repo_doctor 入口
 tests/

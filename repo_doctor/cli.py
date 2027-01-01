@@ -45,7 +45,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="size limit for the large-file check in MiB (default: config value or 1)",
     )
-    parser.add_argument("--config", metavar="PATH", help="path to a .repo-doctor.json config file (default: <path>/.repo-doctor.json)")
+    parser.add_argument(
+        "--config",
+        metavar="PATH",
+        help="path to a JSON config file (default: <path>/.repo-doctor.json, then <path>/pyproject.toml [tool.repo-doctor])",
+    )
     parser.add_argument(
         "--ignore",
         action="append",

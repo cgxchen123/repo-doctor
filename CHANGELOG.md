@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.24.0] - 2027-01-01
+
+### 新增
+
+- 支持在 `pyproject.toml` 的 `[tool.repo-doctor]` 表中配置（字段与 `.repo-doctor.json` 相同：`ignore`、`disable`、`max_file_mb`、`fail_on`、`baseline`）；读取顺序为 `--config` → `.repo-doctor.json` → `[tool.repo-doctor]` → 默认值；Python 3.11+ 使用标准库 `tomllib`，Python 3.10 忽略该表
+- `tests/test_config.py` 新增 `PyprojectConfigTests` 8 项（Python 3.11+ 运行，3.10 跳过）
+
 ## [0.23.1] - 2027-01-01
 
 ### 变更

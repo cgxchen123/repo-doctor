@@ -7,6 +7,11 @@ from pathlib import Path
 
 from repo_doctor.cli import main
 
+try:
+    import tomllib
+except ModuleNotFoundError:
+    tomllib = None
+
 GOOD_README = (
     "# demo\n\n"
     "## 快速开始\n\n安装说明\n\n"
@@ -230,6 +235,100 @@ class ConfigTests(unittest.TestCase):
         code, _, err = self.run_cli([str(self.root)])
         self.assertEqual(code, 2)
         self.assertIn("cannot read baseline", err)
+
+
+@unittest.skipIf(tomllib is None, "pyproject.toml config requires Python 3.11+")
+class PyprojectConfigTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def make_healthy(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "LICENSE", "MIT License\n")
+        write(self.root, ".gitignore", "__pycache__/\n")
+        write(self.root, "CONTRIBUTING.md", "contributing\n")
+        write(self.root, "SECURITY.md", "security\n")
+        write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
+        write(self.root, ".github/ISSUE_TEMPLATE/config.yml", "blank_issues_enabled: false\n")
+        write(self.root, ".github/dependabot.yml", "version: 2\n")
+
+    def write_pyproject(self, text):
+        path = self.root / "pyproject.toml"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def run_cli(self, argv):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = main(argv)
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_pyproject_ignore_applied(self):
+        self.make_healthy()
+        write(self.root, "docs/generated/page.md", "[bad](missing.md)\n")
+        self.assertEqual(self.run_cli([str(self.root)])[0], 1)
+        self.write_pyproject('[tool.repo-doctor]\nignore = ["docs/generated/**"]\n')
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("no findings", out)
+
+    def test_pyproject_fail_on_and_max_file_mb(self):
+        self.make_healthy()
+        write(self.root, "big.bin", "x" * 2048)
+        self.write_pyproject('[tool.repo-doctor]\nmax_file_mb = 0.001\nfail_on = "warning"\n')
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 1)
+        self.assertIn("large-files", out)
+
+    def test_pyproject_without_table_is_ignored(self):
+        self.make_healthy()
+        self.write_pyproject('[project]\nname = "demo"\nversion = "1.0.0"\n')
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("no findings", out)
+
+    def test_json_config_takes_precedence_over_pyproject(self):
+        self.make_healthy()
+        (self.root / ".gitignore").unlink()
+        self.write_pyproject('[tool.repo-doctor]\nfail_on = "warning"\n')
+        self.assertEqual(self.run_cli([str(self.root)])[0], 1)
+        (self.root / ".repo-doctor.json").write_text(json.dumps({"fail_on": "error"}), encoding="utf-8")
+        code, out, _ = self.run_cli([str(self.root)])
+        self.assertEqual(code, 0)
+
+    def test_explicit_config_beats_pyproject(self):
+        self.make_healthy()
+        (self.root / ".gitignore").unlink()
+        self.write_pyproject('[tool.repo-doctor]\nfail_on = "warning"\n')
+        explicit = self.root / "other.json"
+        explicit.write_text(json.dumps({"fail_on": "error"}), encoding="utf-8")
+        code, out, _ = self.run_cli(["--config", str(explicit), str(self.root)])
+        self.assertEqual(code, 0)
+
+    def test_pyproject_unknown_key_returns_2(self):
+        self.make_healthy()
+        self.write_pyproject("[tool.repo-doctor]\nunknown = 1\n")
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("unknown key", err)
+
+    def test_pyproject_unknown_check_name_returns_2(self):
+        self.make_healthy()
+        self.write_pyproject('[tool.repo-doctor]\ndisable = ["nope"]\n')
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("unknown check name", err)
+
+    def test_invalid_toml_returns_2(self):
+        self.make_healthy()
+        self.write_pyproject("[tool.repo-doctor\nignore = []\n")
+        code, _, err = self.run_cli([str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("invalid TOML", err)
 
 
 if __name__ == "__main__":

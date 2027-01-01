@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.24.0（已完成）
+
+- [x] 支持 `pyproject.toml` 的 `[tool.repo-doctor]` 配置表（字段与 `.repo-doctor.json` 相同），读取顺序 `--config` → `.repo-doctor.json` → `[tool.repo-doctor]` → 默认值
+- [x] `PyprojectConfigTests` 8 项：应用 `ignore`/`fail_on`/`max_file_mb`、无表忽略、JSON 与 `--config` 优先、未知字段/检查名与坏 TOML 返回 2
+
 ## 0.23.1（已完成）
 
 - [x] README workflow 示例 tarball tag 同步当前版本
