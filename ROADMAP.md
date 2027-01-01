@@ -1,5 +1,11 @@
 # Roadmap
 
+## 0.32.0（已完成）
+
+- [x] 新增 `readme-image-alt` 检查：README 中的 Markdown 图片替代文本为空，或 HTML `<img>` 缺少 `alt` 属性 / `alt` 为空时报 warning，精确到行号；围栏代码块与行内代码忽略，仅检查 Markdown README（`README.md`）
+- [x] 扫描时跳过 `.pio`（PlatformIO 构建目录），避免本地库依赖与构建产物干扰结果
+- [x] 新增 7 项测试（207 → 214），8 个本地仓库扫描保持 0 findings
+
 ## 0.31.0（已完成）
 
 - [x] 新增 `gitignore-content` 检查：`.gitignore` 只有空行或注释、没有任何有效模式时报 warning，缺 `.gitignore` 仍由 `required-files` 报 warning

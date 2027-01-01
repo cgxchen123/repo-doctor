@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, licenses, community files, links, secrets, merge conflicts, stale counts, workflow permissions and large files."""
+"""Repository health checks for README, README title, README image alt text, licenses, community files, links, secrets, merge conflicts, stale counts, workflow permissions and large files."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ SKIP_DIRS = {
     ".mypy_cache",
     ".pytest_cache",
     ".gradle",
+    ".pio",
     "target",
     ".tox",
     ".eggs",
@@ -90,6 +91,7 @@ CHECK_DESCRIPTIONS = {
     "community-files": "security policy, issue templates and dependabot configuration presence",
     "readme-sections": "README sections: quick start, usage, license, contributing",
     "readme-title": "README starts with an H1 title",
+    "readme-image-alt": "README images include alt text",
     "local-links": "broken local Markdown links (inline links and reference definitions)",
     "secrets": "possible AWS/Google/Stripe/Anthropic/OpenAI keys, GitHub/GitLab/npm/PyPI/Hugging Face/Slack tokens, Slack/Discord webhooks and private key blocks",
     "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
@@ -116,6 +118,9 @@ COUNT_MARKER_RE = re.compile(r"<!--\s*repo-doctor:count\s+(\d+)\s+((?:\"[^\"]+\"
 COUNT_GLOB_RE = re.compile(r"\"([^\"]+)\"")
 
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+IMAGE_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+HTML_IMG_RE = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+HTML_ALT_RE = re.compile(r"(?<![-\w])alt\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))", re.IGNORECASE)
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 LINK_DEF_RE = re.compile(r"^\s{0,3}\[([^\]]+)\]:\s*(\S+)")
 HTML_LINK_RE = re.compile(
@@ -335,6 +340,28 @@ def check_readme_title(root: Path) -> list[Finding]:
     return []
 
 
+def check_readme_image_alt(root: Path) -> list[Finding]:
+    readme = _first_existing(root, README_NAMES)
+    if readme is None or not readme.lower().endswith(".md"):
+        return []
+    text = (root / readme).read_text(encoding="utf-8", errors="replace")
+    findings: list[Finding] = []
+    for lineno, raw_line in _iter_non_fence_lines(text):
+        line = _strip_inline_code(raw_line)
+        for match in IMAGE_RE.finditer(line):
+            if match.group(1).strip():
+                continue
+            parts = match.group(2).strip().split()
+            target = parts[0] if parts else ""
+            findings.append(Finding("readme-image-alt", "warning", readme, f"image has no alt text: {target}", line=lineno))
+        for tag in HTML_IMG_RE.findall(line):
+            alt = HTML_ALT_RE.search(tag)
+            value = next((group for group in alt.groups() if group is not None), "") if alt else ""
+            if not value.strip():
+                findings.append(Finding("readme-image-alt", "warning", readme, "HTML <img> has no alt text", line=lineno))
+    return findings
+
+
 def _local_target(raw_target: str) -> str | None:
     target = raw_target.strip()
     if target.startswith("<") and ">" in target:
@@ -532,6 +559,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_readme_sections(root))
     if "readme-title" not in disabled:
         findings.extend(check_readme_title(root))
+    if "readme-image-alt" not in disabled:
+        findings.extend(check_readme_image_alt(root))
     if "local-links" not in disabled:
         findings.extend(check_local_links(root, ignore))
     if "secrets" not in disabled:

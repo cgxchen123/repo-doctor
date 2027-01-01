@@ -123,7 +123,7 @@ class CliTests(unittest.TestCase):
     def test_list_checks_lists_all_names(self):
         code, out, _ = self.run_cli(["--list-checks"])
         self.assertEqual(code, 0)
-        for name in ("required-files", "readme-sections", "readme-title", "local-links", "secrets", "merge-conflicts", "stale-counts", "large-files"):
+        for name in ("required-files", "readme-sections", "readme-title", "readme-image-alt", "local-links", "secrets", "merge-conflicts", "stale-counts", "large-files"):
             self.assertIn(name, out)
 
     def test_list_checks_json_outputs_names_and_descriptions(self):
@@ -132,6 +132,7 @@ class CliTests(unittest.TestCase):
         checks = json.loads(out)["checks"]
         self.assertEqual(len(checks), len(CHECK_DESCRIPTIONS))
         self.assertIn({"name": "readme-title", "description": CHECK_DESCRIPTIONS["readme-title"]}, checks)
+        self.assertIn({"name": "readme-image-alt", "description": CHECK_DESCRIPTIONS["readme-image-alt"]}, checks)
         self.assertEqual(set(checks[0]), {"name", "description"})
 
     def test_list_checks_format_json_matches_json_flag(self):

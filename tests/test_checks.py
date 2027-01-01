@@ -12,6 +12,7 @@ from repo_doctor.checks import (
     check_local_links,
     check_community_files,
     check_merge_conflicts,
+    check_readme_image_alt,
     check_readme_sections,
     check_readme_title,
     check_required_files,
@@ -256,6 +257,48 @@ class ReadmeTitleTests(RepoFixture):
     def test_non_markdown_readme_skipped(self):
         write(self.root, "README.rst", "Demo\n====\n\nInstall\n-------\n")
         self.assertEqual(check_readme_title(self.root), [])
+
+
+class ReadmeImageAltTests(RepoFixture):
+    def test_empty_alt_reports_warning_with_line(self):
+        write(self.root, "README.md", "# demo\n\n![](docs/a.png)\n")
+        findings = check_readme_image_alt(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "readme-image-alt")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, "README.md")
+        self.assertEqual(findings[0].line, 3)
+        self.assertIn("image has no alt text: docs/a.png", findings[0].message)
+
+    def test_alt_text_passes(self):
+        write(self.root, "README.md", '# demo\n\n![截图](docs/a.png)\n\n<img alt="截图" src="docs/a.png">\n')
+        self.assertEqual(check_readme_image_alt(self.root), [])
+
+    def test_whitespace_alt_reports(self):
+        write(self.root, "README.md", "# demo\n\n![  ](docs/a.png)\n")
+        findings = check_readme_image_alt(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("image has no alt text: docs/a.png", findings[0].message)
+
+    def test_html_img_without_alt_reports(self):
+        write(
+            self.root,
+            "README.md",
+            '# demo\n\n<img src="docs/a.png">\n\n<img alt="" src="docs/b.png">\n\n<img data-alt="x" src="docs/c.png">\n',
+        )
+        findings = check_readme_image_alt(self.root)
+        self.assertEqual(len(findings), 3)
+        self.assertTrue(all(finding.message == "HTML <img> has no alt text" for finding in findings))
+        self.assertEqual([finding.line for finding in findings], [3, 5, 7])
+
+    def test_code_fence_and_inline_code_ignored(self):
+        write(self.root, "README.md", "# demo\n\n```\n![](docs/a.png)\n```\n\n`![](docs/b.png)`\n")
+        self.assertEqual(check_readme_image_alt(self.root), [])
+
+    def test_missing_readme_and_non_markdown_skipped(self):
+        self.assertEqual(check_readme_image_alt(self.root), [])
+        write(self.root, "README.rst", "Demo\n====\n\n.. image:: docs/a.png\n")
+        self.assertEqual(check_readme_image_alt(self.root), [])
 
 
 class LocalLinkTests(RepoFixture):
@@ -586,6 +629,14 @@ class LargeFileTests(RepoFixture):
         cache = self.root / ".gradle" / "8.9"
         cache.mkdir(parents=True)
         (cache / "cache.bin").write_bytes(b"x" * 2000)
+        self.assertEqual(check_large_files(self.root, max_bytes=1000), [])
+
+    def test_pio_build_dir_skipped(self):
+        pio = self.root / ".pio" / "libdeps" / "esp32s3" / "ArduinoJson"
+        pio.mkdir(parents=True)
+        (pio / "README.md").write_text("[bad](CHANGELOG.md)\n", encoding="utf-8")
+        (pio / "cache.bin").write_bytes(b"x" * 2000)
+        self.assertEqual(check_local_links(self.root), [])
         self.assertEqual(check_large_files(self.root, max_bytes=1000), [])
 
 

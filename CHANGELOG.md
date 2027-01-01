@@ -2,6 +2,14 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.32.0] - 2027-01-01
+
+### 新增
+
+- 新增 `readme-image-alt` 检查：README 中的 Markdown 图片替代文本为空，或 HTML `<img>` 缺少 `alt` 属性 / `alt` 为空时报 warning，精确到行号；围栏代码块与行内代码忽略，仅检查 Markdown README（`README.md`）
+- 扫描时跳过 `.pio`（PlatformIO 构建目录），避免本地库依赖与构建产物干扰结果
+- `tests/test_checks.py` 新增 7 项测试（207 → 214）
+
 ## [0.31.0] - 2027-01-01
 
 ### 新增
