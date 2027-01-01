@@ -1,4 +1,4 @@
-"""Repository health checks for README, licenses, links, secrets, merge conflicts, stale counts, workflow permissions and large files."""
+"""Repository health checks for README, licenses, community files, links, secrets, merge conflicts, stale counts, workflow permissions and large files."""
 
 from __future__ import annotations
 
@@ -76,6 +76,7 @@ SARIF_LEVELS = {"error": "error", "warning": "warning", "info": "note"}
 
 CHECK_DESCRIPTIONS = {
     "required-files": "README, LICENSE, .gitignore, CI configuration and CONTRIBUTING presence",
+    "community-files": "security policy, issue templates and dependabot configuration presence",
     "readme-sections": "README sections: quick start, usage, license, contributing",
     "local-links": "broken local Markdown links (inline links and reference definitions)",
     "secrets": "possible AWS keys, GitHub/npm/Slack tokens, Slack webhooks and private key blocks",
@@ -226,6 +227,18 @@ def check_required_files(root: Path) -> list[Finding]:
         findings.append(Finding("required-files", "warning", ".", "no CI configuration found"))
     if not any((root / name).is_file() for name in CONTRIBUTING_NAMES):
         findings.append(Finding("required-files", "info", ".", "missing CONTRIBUTING guide"))
+    return findings
+
+
+def check_community_files(root: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    if not any((root / name).is_file() for name in ("SECURITY.md", "docs/SECURITY.md")):
+        findings.append(Finding("community-files", "info", ".", "missing security policy (SECURITY.md)"))
+    issue_dir = root / ".github/ISSUE_TEMPLATE"
+    if not issue_dir.is_dir() or not any(issue_dir.iterdir()):
+        findings.append(Finding("community-files", "info", ".", "missing issue templates (.github/ISSUE_TEMPLATE)"))
+    if not any((root / name).is_file() for name in (".github/dependabot.yml", ".github/dependabot.yaml")):
+        findings.append(Finding("community-files", "info", ".", "missing dependabot configuration (.github/dependabot.yml)"))
     return findings
 
 
@@ -438,6 +451,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
     disabled = set(disabled)
     if "required-files" not in disabled:
         findings.extend(check_required_files(root))
+    if "community-files" not in disabled:
+        findings.extend(check_community_files(root))
     if "readme-sections" not in disabled:
         findings.extend(check_readme_sections(root))
     if "local-links" not in disabled:

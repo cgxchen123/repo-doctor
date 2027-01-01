@@ -8,6 +8,7 @@ from repo_doctor.checks import (
     Finding,
     check_large_files,
     check_local_links,
+    check_community_files,
     check_merge_conflicts,
     check_readme_sections,
     check_required_files,
@@ -56,7 +57,58 @@ class RepoFixture(unittest.TestCase):
         write(self.root, "LICENSE", "MIT License\n")
         write(self.root, ".gitignore", "__pycache__/\n")
         write(self.root, "CONTRIBUTING.md", "contributing\n")
+        write(self.root, "SECURITY.md", "security\n")
         write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
+        write(self.root, ".github/ISSUE_TEMPLATE/config.yml", "blank_issues_enabled: false\n")
+        write(self.root, ".github/dependabot.yml", "version: 2\n")
+
+
+class CommunityFilesTests(RepoFixture):
+    def test_healthy_repo_has_no_community_findings(self):
+        self.make_healthy()
+        self.assertEqual(check_community_files(self.root), [])
+
+    def test_missing_security_policy_reported(self):
+        self.make_healthy()
+        (self.root / "SECURITY.md").unlink()
+        findings = check_community_files(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].severity, "info")
+        self.assertIn("SECURITY.md", findings[0].message)
+
+    def test_docs_security_policy_counts(self):
+        self.make_healthy()
+        (self.root / "SECURITY.md").unlink()
+        write(self.root, "docs/SECURITY.md", "security\n")
+        self.assertEqual(check_community_files(self.root), [])
+
+    def test_missing_issue_templates_reported(self):
+        self.make_healthy()
+        (self.root / ".github/ISSUE_TEMPLATE/config.yml").unlink()
+        findings = check_community_files(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("ISSUE_TEMPLATE", findings[0].message)
+
+    def test_missing_dependabot_reported(self):
+        self.make_healthy()
+        (self.root / ".github/dependabot.yml").unlink()
+        findings = check_community_files(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("dependabot", findings[0].message)
+
+    def test_dependabot_yaml_counts(self):
+        self.make_healthy()
+        (self.root / ".github/dependabot.yml").unlink()
+        write(self.root, ".github/dependabot.yaml", "version: 2\n")
+        self.assertEqual(check_community_files(self.root), [])
+
+    def test_run_all_and_disable(self):
+        self.make_healthy()
+        (self.root / "SECURITY.md").unlink()
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("community-files", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["community-files"])}
+        self.assertNotIn("community-files", checks)
 
 
 class RequiredFilesTests(RepoFixture):

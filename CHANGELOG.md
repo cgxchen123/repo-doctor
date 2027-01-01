@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.23.0] - 2027-01-01
+
+### 新增
+
+- 新增 `community-files` 检查（info 级别）：缺 `SECURITY.md`（`docs/SECURITY.md` 也算）、`.github/ISSUE_TEMPLATE/` 为空或不存在、缺 `.github/dependabot.yml`（`.yaml` 也算）时各报一条 info；支持 `--disable community-files`
+- `CHECK_DESCRIPTIONS` 加入 `community-files`，`run_all` 增加对应分支
+
 ## [0.22.0] - 2027-01-01
 
 ### 变更

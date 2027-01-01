@@ -37,7 +37,10 @@ class CliTests(unittest.TestCase):
         write(root, "LICENSE", "MIT License\n")
         write(root, ".gitignore", "__pycache__/\n")
         write(root, "CONTRIBUTING.md", "contributing\n")
+        write(root, "SECURITY.md", "security\n")
         write(root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
+        write(root, ".github/ISSUE_TEMPLATE/config.yml", "blank_issues_enabled: false\n")
+        write(root, ".github/dependabot.yml", "version: 2\n")
 
     def make_healthy(self):
         self.make_healthy_in(self.root)
@@ -322,7 +325,10 @@ class CliTests(unittest.TestCase):
         write(self.root, "README.md", GOOD_README)
         write(self.root, "LICENSE", "MIT License\n")
         write(self.root, ".gitignore", "__pycache__/\n")
+        write(self.root, "SECURITY.md", "security\n")
         write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
+        write(self.root, ".github/ISSUE_TEMPLATE/config.yml", "blank_issues_enabled: false\n")
+        write(self.root, ".github/dependabot.yml", "version: 2\n")
         code, out, _ = self.run_cli([str(self.root)])
         self.assertEqual(code, 0)
         self.assertIn("1 info", out)

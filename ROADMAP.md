@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.23.0（已完成）
+
+- [x] 新增 `community-files` 检查：缺 SECURITY.md、issue 模板或 dependabot 配置时报 info
+- [x] 单元测试覆盖缺失/替代路径、`docs/SECURITY.md` 与 `.yaml` 变体、`run_all` 与 disable
+
 ## 0.22.0（已完成）
 
 - [x] README 新增「在 GitHub Actions 中运行」完整 workflow 示例（最小权限、从 tag 安装、注解输出、配合基线）

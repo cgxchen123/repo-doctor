@@ -36,7 +36,10 @@ class ConfigTests(unittest.TestCase):
         write(self.root, "LICENSE", "MIT License\n")
         write(self.root, ".gitignore", "__pycache__/\n")
         write(self.root, "CONTRIBUTING.md", "contributing\n")
+        write(self.root, "SECURITY.md", "security\n")
         write(self.root, ".github/workflows/ci.yml", "name: ci\npermissions:\n  contents: read\n")
+        write(self.root, ".github/ISSUE_TEMPLATE/config.yml", "blank_issues_enabled: false\n")
+        write(self.root, ".github/dependabot.yml", "version: 2\n")
 
     def write_config(self, data, name=".repo-doctor.json"):
         path = self.root / name
