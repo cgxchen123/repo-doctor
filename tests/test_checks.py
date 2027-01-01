@@ -338,6 +338,35 @@ class SecretTests(RepoFixture):
         findings = check_secrets(self.root)
         self.assertTrue(any("slack-webhook" in f.message for f in findings))
 
+    def test_gitlab_token_detected(self):
+        write(self.root, "notes.md", "token: " + "glpat-" + "a" * 20 + "\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("gitlab-token" in f.message for f in findings))
+
+    def test_google_api_key_detected(self):
+        write(self.root, "notes.md", "key: " + "AIza" + "b" * 35 + "\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("google-api-key" in f.message for f in findings))
+
+    def test_stripe_secret_key_detected(self):
+        write(self.root, "notes.md", "key: " + "sk_" + "live_" + "c" * 24 + "\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("stripe-secret-key" in f.message for f in findings))
+
+    def test_anthropic_api_key_detected(self):
+        write(self.root, "notes.md", "key: " + "sk-" + "ant-" + "d" * 24 + "\n")
+        findings = check_secrets(self.root)
+        self.assertTrue(any("anthropic-api-key" in f.message for f in findings))
+
+    def test_discord_webhook_detected(self):
+        write(
+            self.root,
+            "notes.txt",
+            "url: " + "https://discord.com/" + "api/webhooks/" + "1" * 18 + "/" + "e" * 32 + "\n",
+        )
+        findings = check_secrets(self.root)
+        self.assertTrue(any("discord-webhook" in f.message for f in findings))
+
     def test_private_key_block_detected(self):
         write(self.root, "key.txt", "-----BEGIN RSA " + "PRIVATE KEY-----\n")
         findings = check_secrets(self.root)

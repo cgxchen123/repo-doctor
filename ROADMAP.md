@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.25.0（已完成）
+
+- [x] `secrets` 新增 GitLab Token、Discord Webhook、Google API Key、Stripe live key、Anthropic API Key 模式
+- [x] 新增 5 项检测测试，8 个本地仓库扫描保持 0 findings（无误报）
+
 ## 0.24.0（已完成）
 
 - [x] 支持 `pyproject.toml` 的 `[tool.repo-doctor]` 配置表（字段与 `.repo-doctor.json` 相同），读取顺序 `--config` → `.repo-doctor.json` → `[tool.repo-doctor]` → 默认值

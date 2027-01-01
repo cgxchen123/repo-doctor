@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.25.0] - 2027-01-01
+
+### 新增
+
+- `secrets` 检查扩展：新增 GitLab Token（`glpat-`）、Discord Webhook、Google API Key（`AIza`）、Stripe live secret/restricted key（`sk_live_` / `rk_live_`）、Anthropic API Key（`sk-ant-`）模式
+- `tests/test_checks.py` 新增 5 项密钥检测测试（177 → 182）
+
 ## [0.24.0] - 2027-01-01
 
 ### 新增
