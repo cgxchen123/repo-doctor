@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.6.0（已完成）
+
+- [x] 多路径批量检查：`repo-doctor path-a path-b`，文本 / Markdown 按仓库分段，JSON 输出 `reports` 数组
+- [x] `--config` 限定单路径，多路径时报错返回 2
+
 ## 0.5.0（已完成）
 
 - [x] `--ignore PATTERN`（可重复）命令行追加忽略模式，与配置文件的 `ignore` 合并

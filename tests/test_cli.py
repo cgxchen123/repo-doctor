@@ -31,12 +31,15 @@ class CliTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
+    def make_healthy_in(self, root):
+        write(root, "README.md", GOOD_README)
+        write(root, "LICENSE", "MIT License\n")
+        write(root, ".gitignore", "__pycache__/\n")
+        write(root, "CONTRIBUTING.md", "contributing\n")
+        write(root, ".github/workflows/ci.yml", "name: ci\n")
+
     def make_healthy(self):
-        write(self.root, "README.md", GOOD_README)
-        write(self.root, "LICENSE", "MIT License\n")
-        write(self.root, ".gitignore", "__pycache__/\n")
-        write(self.root, "CONTRIBUTING.md", "contributing\n")
-        write(self.root, ".github/workflows/ci.yml", "name: ci\n")
+        self.make_healthy_in(self.root)
 
     def run_cli(self, argv):
         stdout, stderr = io.StringIO(), io.StringIO()
@@ -141,6 +144,51 @@ class CliTests(unittest.TestCase):
         code, out, _ = self.run_cli([str(self.root), "--ignore", "b/**"])
         self.assertEqual(code, 0)
         self.assertNotIn("broken local link", out)
+
+    def test_multiple_paths_report_each_repo(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            other = Path(other_dir)
+            write(other, "README.md", "# broken\n\n[bad](missing.md)\n")
+            code, out, _ = self.run_cli([str(self.root), str(other)])
+            self.assertEqual(code, 1)
+            self.assertIn(str(self.root.resolve()), out)
+            self.assertIn(str(other.resolve()), out)
+            self.assertIn("broken local link: missing.md", out)
+
+    def test_multiple_paths_all_healthy_exit_zero(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            other = Path(other_dir)
+            self.make_healthy_in(other)
+            code, out, _ = self.run_cli([str(self.root), str(other)])
+            self.assertEqual(code, 0)
+            self.assertIn(str(other.resolve()), out)
+
+    def test_multiple_paths_json_reports_array(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            other = Path(other_dir)
+            self.make_healthy_in(other)
+            code, out, _ = self.run_cli([str(self.root), str(other), "--json"])
+            self.assertEqual(code, 0)
+            payload = json.loads(out)
+            self.assertEqual(len(payload["reports"]), 2)
+            self.assertEqual({item["root"] for item in payload["reports"]}, {str(self.root.resolve()), str(other.resolve())})
+
+    def test_multiple_paths_with_config_returns_2(self):
+        self.make_healthy()
+        cfg = write(self.root, "custom-config.json", "{}")
+        with tempfile.TemporaryDirectory() as other_dir:
+            code, _, err = self.run_cli([str(self.root), other_dir, "--config", str(cfg)])
+            self.assertEqual(code, 2)
+            self.assertIn("single path", err)
+
+    def test_multiple_paths_one_missing_returns_2(self):
+        self.make_healthy()
+        code, _, err = self.run_cli([str(self.root), str(self.root / "nope")])
+        self.assertEqual(code, 2)
+        self.assertIn("not a directory", err)
 
     def test_version_exits_zero(self):
         stdout = io.StringIO()

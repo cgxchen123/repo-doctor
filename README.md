@@ -28,12 +28,12 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path] [--json] [--format text|json|markdown] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--list-checks] [--exit-zero] [--version]
+repo-doctor [path ...] [--json] [--format text|json|markdown] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--list-checks] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
 | --- | --- |
-| `path` | 要检查的仓库目录，默认当前目录 `.` |
+| `path ...` | 要检查的一个或多个仓库目录，默认当前目录 `.` |
 | `--json` | 输出 JSON（含 `root`、`summary`、`findings`），等价于 `--format json` |
 | `--format` | 输出格式：`text`（默认）、`json` 或 `markdown` |
 | `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
@@ -64,6 +64,14 @@ repo-doctor [path] [--json] [--format text|json|markdown] [--max-file-mb N] [--c
 | `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
 
 配置文件不合法（JSON 语法错误、未知字段、未知检查名或非正数阈值）时，命令打印原因并以退出码 2 结束。
+
+### 批量检查多个仓库
+
+```bash
+repo-doctor ../repo-a ../repo-b ../repo-c --format markdown
+```
+
+多个路径时，文本与 Markdown 报告按仓库分段输出；`--json` 输出 `{"reports": [{"root": ..., "summary": ..., "findings": [...]}, ...]}`（单路径仍保持原来的 `root` / `summary` / `findings` 结构）。任一仓库存在 error 时退出码为 1；`--config` 只能配合单个路径使用。
 
 ### 检查项
 

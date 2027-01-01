@@ -2,6 +2,14 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.6.0] - 2027-01-01
+
+### 新增
+
+- 支持一次检查多个仓库目录：`repo-doctor path-a path-b`，文本与 Markdown 报告按仓库分段输出
+- 多路径 `--json` 输出 `{"reports": [{"root", "summary", "findings"}, ...]}`；单路径保持原有 JSON 结构
+- 任一仓库存在 error 时退出码为 1；`--config` 只能配合单个路径使用（多路径时报错并返回 2）
+
 ## [0.5.0] - 2027-01-01
 
 ### 新增
