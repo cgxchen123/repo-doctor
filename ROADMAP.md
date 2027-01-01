@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.22.0（已完成）
+
+- [x] README 新增「在 GitHub Actions 中运行」完整 workflow 示例（最小权限、从 tag 安装、注解输出、配合基线）
+
 ## 0.21.0（已完成）
 
 - [x] `pyproject.toml` 补齐 PyPI 元数据（description、project.urls、classifiers）

@@ -109,6 +109,31 @@ $ python -m repo_doctor . --format github
 
 消息中的 `%` 与换行会按工作流命令语法转义为 `%25`、`%0A`。
 
+### 在 GitHub Actions 中运行
+
+下面是一个完整的工作流示例：声明最小权限（它自身也能通过 `workflow-permissions` 检查）、从 tag 安装后运行检查并把问题显示为 Actions 注解；把 tag 换成需要的版本即可：
+
+```yaml
+name: repo-doctor
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install repo-doctor
+        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.22.0.tar.gz
+      - name: Repository health
+        run: repo-doctor . --format github
+```
+
+仓库里提交了基线文件时，把最后一步换成 `repo-doctor . --baseline .repo-doctor-baseline.json --format github`（或在 `.repo-doctor.json` 里配置 `baseline` 字段），这样只会拦下新增问题。
+
 ### SARIF 输出
 
 `--format sarif` 输出 SARIF 2.1.0 JSON，可上传到 GitHub Code Scanning 或其它支持 SARIF 的静态分析平台；每个仓库对应一个 run，`tool.driver.rules` 来自 `CHECK_DESCRIPTIONS`：

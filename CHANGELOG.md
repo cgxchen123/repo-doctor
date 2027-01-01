@@ -2,6 +2,12 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.22.0] - 2027-01-01
+
+### 变更
+
+- README 新增「在 GitHub Actions 中运行」小节：完整 workflow 示例（声明 `permissions: contents: read`、checkout@v7 / setup-python@v7、从 tag 安装、`--format github` 输出注解），并说明可配合 `--baseline` 只拦新增问题
+
 ## [0.21.0] - 2027-01-01
 
 ### 变更
