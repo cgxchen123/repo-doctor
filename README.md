@@ -28,14 +28,14 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path ...] [--json] [--format text|json|markdown] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--exit-zero] [--version]
+repo-doctor [path ...] [--json] [--format text|json|markdown|github] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--list-checks] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
 | --- | --- |
 | `path ...` | 要检查的一个或多个仓库目录，默认当前目录 `.` |
 | `--json` | 输出 JSON（含 `root`、`summary`、`findings`），等价于 `--format json` |
-| `--format` | 输出格式：`text`（默认）、`json` 或 `markdown` |
+| `--format` | 输出格式：`text`（默认）、`json`、`markdown` 或 `github`（GitHub Actions 注解） |
 | `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
 | `--config` | 指定配置文件路径，默认读取仓库根目录的 `.repo-doctor.json` |
 | `--ignore` | 追加忽略路径模式（可重复），与配置文件的 `ignore` 合并 |
@@ -74,6 +74,19 @@ repo-doctor ../repo-a ../repo-b ../repo-c --format markdown
 ```
 
 多个路径时，文本与 Markdown 报告按仓库分段输出；`--json` 输出 `{"reports": [{"root": ..., "summary": ..., "findings": [...]}, ...]}`（单路径仍保持原来的 `root` / `summary` / `findings` 结构）。任一仓库存在 error 时退出码为 1；`--config` 只能配合单个路径使用。
+
+### GitHub Actions 注解
+
+`--format github` 输出 GitHub Actions 工作流命令，error 映射为 `::error`、warning 映射为 `::warning`、info 映射为 `::notice`，带 `file` 与 `line` 属性，问题会直接标在 Actions 日志与文件上；没有发现时不输出任何注解：
+
+```text
+$ python -m repo_doctor . --format github
+::error file=README.md,line=12::broken local link: docs/setup.md
+::warning file=big.bin::file is 2000000 bytes (limit 1048576)
+::notice::missing CONTRIBUTING guide
+```
+
+消息中的 `%` 与换行会按工作流命令语法转义为 `%25`、`%0A`。
 
 ### 检查项
 
@@ -115,6 +128,13 @@ $ python -m repo_doctor . --format markdown
 ```yaml
 - name: Repository health
   run: python -m repo_doctor . --exit-zero
+```
+
+把 `--exit-zero` 换成 `--format github` 或两者一起用，问题会以 Actions 注解的形式显示在日志里：
+
+```yaml
+- name: Repository health (annotations)
+  run: python -m repo_doctor . --format github
 ```
 
 只想在出现 error 时失败、把 warning 先当提示，用默认的 `--fail-on error`；想更严格地把 warning 也拦下来：

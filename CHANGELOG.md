@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.8.0] - 2027-01-01
+
+### 新增
+
+- `--format github`：输出 GitHub Actions 工作流注解（error → `::error`、warning → `::warning`、info → `::notice`），带 `file` 与 `line` 属性；消息中的 `%` 与换行转义为 `%25`、`%0A`；没有发现时不输出注解
+- `checks.format_github(findings, root)` 与 `GITHUB_LEVELS` 级别映射表
+
 ## [0.7.0] - 2027-01-01
 
 ### 新增

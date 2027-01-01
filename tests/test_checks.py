@@ -10,6 +10,7 @@ from repo_doctor.checks import (
     check_required_files,
     check_secrets,
     extract_headings,
+    format_github,
     format_report,
     run_all,
     summarize,
@@ -264,6 +265,36 @@ class ReportTests(RepoFixture):
     def test_format_report_empty(self):
         report = format_report([], self.root)
         self.assertIn("no findings", report)
+
+    def test_format_github_error_with_line(self):
+        findings = [Finding("local-links", "error", "README.md", "broken local link: docs/x.md", line=12)]
+        self.assertEqual(
+            format_github(findings, self.root),
+            "::error file=README.md,line=12::broken local link: docs/x.md",
+        )
+
+    def test_format_github_maps_severities(self):
+        findings = [
+            Finding("large-files", "warning", "big.bin", "file is 2000 bytes (limit 1000)"),
+            Finding("required-files", "info", ".", "missing CONTRIBUTING guide"),
+        ]
+        self.assertEqual(
+            format_github(findings, self.root).splitlines(),
+            [
+                "::warning file=big.bin::file is 2000 bytes (limit 1000)",
+                "::notice::missing CONTRIBUTING guide",
+            ],
+        )
+
+    def test_format_github_escapes_message(self):
+        findings = [Finding("secrets", "error", "a.txt", "50% done\nnext", line=3)]
+        self.assertEqual(
+            format_github(findings, self.root),
+            "::error file=a.txt,line=3::50%25 done%0Anext",
+        )
+
+    def test_format_github_empty(self):
+        self.assertEqual(format_github([], self.root), "")
 
     def test_finding_to_dict_includes_line(self):
         finding = Finding("secrets", "error", "a.txt", "possible github-token committed", line=7)

@@ -262,6 +262,29 @@ class CliTests(unittest.TestCase):
             code, _, _ = self.run_cli([str(self.root), str(other), "--fail-on", "warning"])
             self.assertEqual(code, 1)
 
+    def test_format_github_outputs_annotations(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--format", "github"])
+        self.assertEqual(code, 1)
+        self.assertIn("::error file=README.md,line=", out)
+        self.assertIn("broken local link: missing.md", out)
+
+    def test_format_github_healthy_repo_has_no_annotations(self):
+        self.make_healthy()
+        code, out, _ = self.run_cli([str(self.root), "--format", "github"])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.strip(), "")
+
+    def test_format_github_multiple_paths(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            other = Path(other_dir)
+            write(other, "README.md", "# broken\n\n[bad](missing.md)\n")
+            code, out, _ = self.run_cli([str(self.root), str(other), "--format", "github"])
+            self.assertEqual(code, 1)
+            self.assertIn("::error file=README.md,line=3::broken local link: missing.md", out)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.8.0（已完成）
+
+- [x] `--format github` 输出 GitHub Actions 工作流注解（error / warning / notice，带 `file` 与 `line`）
+- [x] 消息中的 `%` 与换行按工作流命令语法转义
+
 ## 0.7.0（已完成）
 
 - [x] `--fail-on {error,warning,info}` 设置退出码 1 的最低发现级别（默认 `error`）

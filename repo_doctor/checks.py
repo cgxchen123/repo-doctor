@@ -64,6 +64,7 @@ README_SECTIONS = (
 )
 
 SEVERITY_RANK = {"info": 0, "warning": 1, "error": 2}
+GITHUB_LEVELS = {"error": "error", "warning": "warning", "info": "notice"}
 
 CHECK_DESCRIPTIONS = {
     "required-files": "README, LICENSE, .gitignore, CI configuration and CONTRIBUTING presence",
@@ -360,4 +361,23 @@ def format_markdown(findings: list[Finding], root: Path) -> str:
         location = f"{finding.path}:{finding.line}" if finding.line else finding.path
         message = finding.message.replace("|", "\\|")
         lines.append(f"| {finding.severity} | {finding.check} | `{location}` | {message} |")
+    return "\n".join(lines)
+
+
+def _escape_github_data(text: str) -> str:
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def format_github(findings: list[Finding], root: Path) -> str:
+    order = {"error": 0, "warning": 1, "info": 2}
+    lines = []
+    for finding in sorted(findings, key=lambda item: (order.get(item.severity, 9), item.path, item.line or 0)):
+        level = GITHUB_LEVELS.get(finding.severity, "notice")
+        properties = []
+        if finding.path and finding.path != ".":
+            properties.append(f"file={finding.path}")
+            if finding.line:
+                properties.append(f"line={finding.line}")
+        prop_text = (" " + ",".join(properties)) if properties else ""
+        lines.append(f"::{level}{prop_text}::{_escape_github_data(finding.message)}")
     return "\n".join(lines)
