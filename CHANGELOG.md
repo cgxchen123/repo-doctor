@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.23.1] - 2027-01-01
+
+### 变更
+
+- README「在 GitHub Actions 中运行」示例的 tarball tag 更新为当前版本 `v0.23.1`
+- 新增 `tests/test_metadata.py`：校验 `__version__` 与 `pyproject.toml`、README 安装示例 tag、CHANGELOG 与 ROADMAP 版本条目一致（4 项）
+
 ## [0.23.0] - 2027-01-01
 
 ### 新增

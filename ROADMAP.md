@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.23.1（已完成）
+
+- [x] README workflow 示例 tarball tag 同步当前版本
+- [x] 新增版本一致性测试（`tests/test_metadata.py`，4 项）：`__version__`、`pyproject.toml`、README 安装示例、CHANGELOG、ROADMAP 互相对齐
+
 ## 0.23.0（已完成）
 
 - [x] 新增 `community-files` 检查：缺 SECURITY.md、issue 模板或 dependabot 配置时报 info
