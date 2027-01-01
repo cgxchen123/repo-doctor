@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.26.0] - 2027-01-01
+
+### 新增
+
+- 新增 `--format html`：输出单文件 HTML 报告（内联 CSS，按 severity 着色、显示 summary 与 findings 表格，所有字段经 `html.escape` 转义）；多路径时每个仓库一个 `<h2>` 区块，无发现时显示 `no findings - repository looks healthy`
+- `tests/test_cli.py` 新增 5 项 HTML 输出测试（182 → 187）
+
 ## [0.25.0] - 2027-01-01
 
 ### 新增

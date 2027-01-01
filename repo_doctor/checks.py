@@ -8,6 +8,7 @@ import json
 import os
 import re
 from dataclasses import dataclass
+from html import escape
 from pathlib import Path
 
 from . import __version__
@@ -649,6 +650,63 @@ def format_junit(reports) -> str:
         + f'<testsuites name="repo-doctor" tests="{total_tests}" failures="{total_failures}" errors="0">'
     )
     return "\n".join([head] + suites + ["</testsuites>"])
+
+
+HTML_STYLE = (
+    "body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;margin:2rem;color:#1f2328;background:#fff}"
+    "h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:2rem}"
+    "table{border-collapse:collapse;width:100%;margin-top:.75rem;font-size:.9rem}"
+    "th,td{border:1px solid #d0d7de;padding:.4rem .6rem;text-align:left;vertical-align:top}"
+    "th{background:#f6f8fa}"
+    ".summary span{display:inline-block;margin-right:1rem}"
+    ".sev-error{color:#b42318;font-weight:600}.sev-warning{color:#9a6700;font-weight:600}.sev-info{color:#0969da;font-weight:600}"
+    "code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem}"
+)
+
+
+def format_html(reports) -> str:
+    parts = [
+        "<!DOCTYPE html>",
+        '<html lang="zh-CN">',
+        "<head>",
+        '<meta charset="utf-8">',
+        "<title>repo-doctor report</title>",
+        f"<style>{HTML_STYLE}</style>",
+        "</head>",
+        "<body>",
+        "<h1>repo-doctor report</h1>",
+    ]
+    for root, findings in reports:
+        summary = summarize(findings)
+        parts.append(f"<h2>{escape(str(root))}</h2>")
+        parts.append(
+            '<p class="summary">'
+            f"<span>{summary['error']} error(s)</span>"
+            f"<span>{summary['warning']} warning(s)</span>"
+            f"<span>{summary['info']} info</span>"
+            f"<span>{summary['total']} total</span>"
+            "</p>"
+        )
+        if not findings:
+            parts.append("<p>no findings - repository looks healthy</p>")
+            continue
+        parts.append(
+            "<table><thead><tr><th>severity</th><th>check</th><th>path</th><th>line</th><th>message</th></tr></thead><tbody>"
+        )
+        for finding in findings:
+            line = "" if finding.line is None else str(finding.line)
+            parts.append(
+                "<tr>"
+                f'<td class="sev-{escape(finding.severity)}">{escape(finding.severity)}</td>'
+                f"<td><code>{escape(finding.check)}</code></td>"
+                f"<td><code>{escape(finding.path)}</code></td>"
+                f"<td>{line}</td>"
+                f"<td>{escape(finding.message)}</td>"
+                "</tr>"
+            )
+        parts.append("</tbody></table>")
+    parts += ["</body>", "</html>"]
+    return "\n".join(parts)
 
 
 def format_github(findings: list[Finding], root: Path) -> str:

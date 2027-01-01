@@ -4,7 +4,7 @@
 
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
 - 9 类检查：必需文件、社区文件、README 章节、本地链接、密钥模式、合并冲突、文档数字、工作流权限、大文件
-- 输出文本、`--json` 或 `--format markdown` / `github` / `sarif` / `junit` 报告，可直接接进 CI 当门禁
+- 输出文本、`--json` 或 `--format markdown` / `github` / `sarif` / `junit` / `html` 报告，可直接接进 CI 当门禁
 - 支持 `.repo-doctor.json` 或 `pyproject.toml` 的 `[tool.repo-doctor]` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist` 等目录
 
@@ -28,14 +28,14 @@ repo-doctor /path/to/your-repo
 ## 用法
 
 ```bash
-repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit] [--output PATH] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--baseline PATH] [--write-baseline PATH] [--list-checks] [--init] [--exit-zero] [--version]
+repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit|html] [--output PATH] [--max-file-mb N] [--config PATH] [--ignore PATTERN] [--disable CHECK] [--fail-on error|warning|info] [--baseline PATH] [--write-baseline PATH] [--list-checks] [--init] [--exit-zero] [--version]
 ```
 
 | 参数 | 说明 |
 | --- | --- |
 | `path ...` | 要检查的一个或多个仓库目录，默认当前目录 `.` |
 | `--json` | 输出 JSON（含 `root`、`summary`、`findings`），等价于 `--format json` |
-| `--format` | 输出格式：`text`（默认）、`json`、`markdown`、`github`（GitHub Actions 注解）、`sarif`（SARIF 2.1.0）或 `junit`（JUnit XML） |
+| `--format` | 输出格式：`text`（默认）、`json`、`markdown`、`github`（GitHub Actions 注解）、`sarif`（SARIF 2.1.0）、`junit`（JUnit XML）或 `html`（单文件 HTML 报告） |
 | `--output` | 把报告写入指定文件而不是标准输出；写入失败报错并返回 2 |
 | `--max-file-mb` | 大文件阈值，单位 MiB，默认取配置文件或 `1.0`，必须大于 0 |
 | `--config` | 指定 JSON 配置文件路径，默认依次读取仓库根目录的 `.repo-doctor.json` 与 `pyproject.toml` 的 `[tool.repo-doctor]` |
@@ -140,7 +140,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install repo-doctor
-        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.25.0.tar.gz
+        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.26.0.tar.gz
       - name: Repository health
         run: repo-doctor . --format github
 ```
@@ -166,6 +166,14 @@ repo-doctor . --format junit --output repo-doctor-junit.xml
 ```
 
 没有发现时输出一个通过的 `no findings` testcase，让报告里显示为绿色；XML 特殊字符（`&`、`<`、`>`、引号）会自动转义。
+
+### HTML 报告
+
+`--format html` 输出单文件 HTML 报告（内联 CSS，无外部资源），适合存档或发给别人看：每个仓库一个区块，先给出 error / warning / info / total 统计，再按表格列出 severity、check、path、line、message；没有发现时显示 `no findings - repository looks healthy`。所有字段经 `html.escape` 转义，多路径时每个仓库一个 `<h2>` 区块：
+
+```bash
+repo-doctor . --format html --output repo-doctor-report.html
+```
 
 ### 校验文档里的数字
 

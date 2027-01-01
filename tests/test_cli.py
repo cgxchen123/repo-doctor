@@ -476,6 +476,49 @@ class CliTests(unittest.TestCase):
         failure = ElementTree.fromstring(out).find("testsuite/testcase/failure")
         self.assertIn("a&b.md", failure.get("message"))
 
+    def test_format_html_output(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](missing.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--format", "html"])
+        self.assertEqual(code, 1)
+        self.assertTrue(out.startswith("<!DOCTYPE html>"))
+        self.assertIn("<table>", out)
+        self.assertIn("broken local link: missing.md", out)
+        self.assertIn('class="sev-error"', out)
+
+    def test_format_html_healthy_repo(self):
+        self.make_healthy()
+        code, out, _ = self.run_cli([str(self.root), "--format", "html"])
+        self.assertEqual(code, 0)
+        self.assertIn("no findings - repository looks healthy", out)
+        self.assertNotIn("<table>", out)
+
+    def test_format_html_escapes_markup(self):
+        self.make_healthy()
+        write(self.root, "README.md", GOOD_README + "\n[bad](docs/a&b.md)\n")
+        code, out, _ = self.run_cli([str(self.root), "--format", "html"])
+        self.assertEqual(code, 1)
+        self.assertIn("docs/a&amp;b.md", out)
+        self.assertNotIn("a&b.md", out)
+
+    def test_format_html_escapes_finding_fields(self):
+        from repo_doctor.checks import Finding, format_html
+
+        html = format_html([(Path("/repo"), [Finding("secrets", "error", "a<b>.md", "possible <script> alert", line=3)])])
+        self.assertIn("a&lt;b&gt;.md", html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertNotIn("<script>", html)
+        self.assertIn('class="sev-error"', html)
+
+    def test_format_html_multiple_paths(self):
+        self.make_healthy()
+        with tempfile.TemporaryDirectory() as other_dir:
+            other = Path(other_dir)
+            self.make_healthy_in(other)
+            code, out, _ = self.run_cli([str(self.root), str(other), "--format", "html"])
+            self.assertEqual(code, 0)
+            self.assertEqual(out.count("<h2>"), 2)
+
     def test_format_junit_multiple_paths(self):
         self.make_healthy()
         with tempfile.TemporaryDirectory() as other_dir:

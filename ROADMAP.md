@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.26.0（已完成）
+
+- [x] 新增 `--format html` 单文件 HTML 报告（内联 CSS、severity 着色、summary 与 findings 表格、`html.escape` 转义、多路径分区块）
+- [x] 新增 5 项 HTML 输出测试（健康仓库、发现列表、`&`/`<script>` 转义、多路径）
+
 ## 0.25.0（已完成）
 
 - [x] `secrets` 新增 GitLab Token、Discord Webhook、Google API Key、Stripe live key、Anthropic API Key 模式

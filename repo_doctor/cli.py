@@ -14,6 +14,7 @@ from .checks import (
     baseline_payload,
     filter_new_findings,
     format_github,
+    format_html,
     format_junit,
     format_markdown,
     format_report,
@@ -34,9 +35,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "github", "sarif", "junit"),
+        choices=("text", "json", "markdown", "github", "sarif", "junit", "html"),
         default=None,
-        help="output format: text (default), json, markdown, github, sarif or junit",
+        help="output format: text (default), json, markdown, github, sarif, junit or html",
     )
     parser.add_argument("--output", metavar="PATH", help="write the report to a file instead of standard output")
     parser.add_argument(
@@ -194,6 +195,8 @@ def main(argv=None) -> int:
         text = format_sarif(reports)
     elif output_format == "junit":
         text = format_junit(reports)
+    elif output_format == "html":
+        text = format_html(reports)
     else:
         text = "\n\n".join(format_report(findings, root) for root, findings in reports)
     if args.output:
