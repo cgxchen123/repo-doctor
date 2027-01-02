@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.39.0] - 2027-01-02
+
+### 新增
+
+- 新增 `workflow-paths` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `paths:` 与 `paths-ignore:` 列表里的 glob 模式在仓库中匹配不到任何文件时报 warning，精确到模式所在行号；支持 `**` 递归与 `**/` 零层目录、引号与行尾注释，行内 `paths: [...]` 写法跳过；支持 `ignore` 与 `disable`
+- `tests/test_checks.py` 新增 7 项检查测试（252 → 259）
+
 ## [0.38.0] - 2027-01-02
 
 ### 新增

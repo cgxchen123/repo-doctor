@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, package.json script files and large files."""
+"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, workflow paths filters, package.json script files and large files."""
 
 from __future__ import annotations
 
@@ -102,6 +102,7 @@ CHECK_DESCRIPTIONS = {
     "workflow-permissions": "GitHub Actions workflows that do not declare permissions",
     "workflow-action-refs": "GitHub Actions uses: references that point at a moving branch instead of a tag or SHA",
     "workflow-job-timeout": "GitHub Actions jobs that do not set timeout-minutes",
+    "workflow-paths": "GitHub Actions paths filters that match no files in the repository",
     "package-scripts": "package.json scripts that reference missing local script files",
     "large-files": "files larger than the configured size limit",
 }
@@ -907,6 +908,95 @@ def check_package_scripts(root: Path) -> list[Finding]:
     return findings
 
 
+PATH_FILTER_RE = re.compile(r"^(\s*)paths(?:-ignore)?\s*:\s*(?:#.*)?$")
+PATH_ITEM_RE = re.compile(r"^(\s*)-\s+['\"]?([^'\"#]+?)['\"]?\s*(?:#.*)?$")
+
+
+def _workflow_path_filters(text: str):
+    items = []
+    lines = text.splitlines()
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.lstrip().startswith("#"):
+            index += 1
+            continue
+        match = PATH_FILTER_RE.match(line)
+        if not match:
+            index += 1
+            continue
+        base_indent = len(match.group(1))
+        index += 1
+        while index < len(lines):
+            item_line = lines[index]
+            stripped = item_line.strip()
+            if not stripped or stripped.startswith("#"):
+                index += 1
+                continue
+            indent = len(item_line) - len(item_line.lstrip(" "))
+            if indent <= base_indent:
+                break
+            item = PATH_ITEM_RE.match(item_line)
+            if item:
+                items.append((item.group(2).strip(), index + 1))
+            index += 1
+    return items
+
+
+def _path_pattern_regex(pattern: str) -> re.Pattern:
+    parts = []
+    index = 0
+    while index < len(pattern):
+        if pattern.startswith("**/", index):
+            parts.append("(?:.*/)?")
+            index += 3
+        elif pattern.startswith("**", index):
+            parts.append(".*")
+            index += 2
+        elif pattern[index] == "*":
+            parts.append("[^/]*")
+            index += 1
+        elif pattern[index] == "?":
+            parts.append("[^/]")
+            index += 1
+        else:
+            parts.append(re.escape(pattern[index]))
+            index += 1
+    return re.compile("^" + "".join(parts) + "$")
+
+
+def check_workflow_paths(root: Path, ignore=()) -> list[Finding]:
+    findings: list[Finding] = []
+    workflow_dir = root / WORKFLOW_DIR
+    if not workflow_dir.is_dir():
+        return findings
+    files = [_rel(root, path) for path in _walk_files(root, ignore)]
+    for path in sorted(workflow_dir.iterdir()):
+        if not path.is_file() or path.suffix.lower() not in (".yml", ".yaml"):
+            continue
+        rel = _rel(root, path)
+        if _matches_ignore(rel, ignore):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for pattern, number in _workflow_path_filters(text):
+            regex = _path_pattern_regex(pattern)
+            if any(regex.match(candidate) for candidate in files):
+                continue
+            findings.append(
+                Finding(
+                    "workflow-paths",
+                    "warning",
+                    rel,
+                    f"paths filter pattern matches no files: {pattern}",
+                    line=number,
+                )
+            )
+    return findings
+
+
 def check_large_files(root: Path, max_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
@@ -956,6 +1046,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_workflow_action_refs(root, ignore=ignore))
     if "workflow-job-timeout" not in disabled:
         findings.extend(check_workflow_job_timeout(root, ignore=ignore))
+    if "workflow-paths" not in disabled:
+        findings.extend(check_workflow_paths(root, ignore=ignore))
     if "package-scripts" not in disabled:
         findings.extend(check_package_scripts(root))
     if "large-files" not in disabled:

@@ -24,6 +24,7 @@ from repo_doctor.checks import (
     check_stale_counts,
     check_workflow_action_refs,
     check_workflow_job_timeout,
+    check_workflow_paths,
     check_workflow_permissions,
     baseline_payload,
     extract_headings,
@@ -981,6 +982,82 @@ class PackageScriptTests(RepoFixture):
         self.assertIn("package-scripts", checks)
         checks = {finding.check for finding in run_all(self.root, disabled=["package-scripts"])}
         self.assertNotIn("package-scripts", checks)
+
+
+class WorkflowPathTests(RepoFixture):
+    def test_matching_paths_pass(self):
+        write(self.root, "simulator/model.py", "x = 1\n")
+        write(self.root, "README.md", "# Demo\n")
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  push:\n    paths:\n      - 'simulator/**'\n      - '**/*.md'\n",
+        )
+        self.assertEqual(check_workflow_paths(self.root), [])
+
+    def test_unmatched_path_reported_with_line(self):
+        write(self.root, "README.md", "# Demo\n")
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  push:\n    paths:\n      - 'missing/**'\n",
+        )
+        findings = check_workflow_paths(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "workflow-paths")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, ".github/workflows/ci.yml")
+        self.assertEqual(findings[0].line, 5)
+        self.assertIn("paths filter pattern matches no files: missing/**", findings[0].message)
+
+    def test_paths_ignore_unmatched_reported(self):
+        write(self.root, "README.md", "# Demo\n")
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  push:\n    paths-ignore:\n      - 'generated/**'\n",
+        )
+        findings = check_workflow_paths(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("generated/**", findings[0].message)
+
+    def test_inline_paths_value_skipped(self):
+        write(self.root, "README.md", "# Demo\n")
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  push:\n    paths: [docs/**]\n",
+        )
+        self.assertEqual(check_workflow_paths(self.root), [])
+
+    def test_quoted_patterns_and_comments(self):
+        write(self.root, "docs/guide.md", "# Guide\n")
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  push:\n    paths:\n      - \"docs/**\"  # docs only\n      # - 'never/**'\n",
+        )
+        self.assertEqual(check_workflow_paths(self.root), [])
+
+    def test_paths_block_ends_at_next_key(self):
+        write(self.root, "docs/guide.md", "# Guide\n")
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  push:\n    paths:\n      - 'docs/**'\n  pull_request:\n    paths:\n      - 'tests/**'\n",
+        )
+        findings = check_workflow_paths(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].line, 8)
+        self.assertIn("tests/**", findings[0].message)
+
+    def test_ignore_and_disable(self):
+        write(self.root, ".github/workflows/ci.yml", "name: ci\non:\n  push:\n    paths:\n      - 'missing/**'\n")
+        self.assertEqual(check_workflow_paths(self.root, ignore=[".github/workflows/**"]), [])
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("workflow-paths", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["workflow-paths"])}
+        self.assertNotIn("workflow-paths", checks)
 
 
 class ReportTests(RepoFixture):

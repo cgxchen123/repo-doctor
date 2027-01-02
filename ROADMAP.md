@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.39.0（已完成）
+
+- [x] 新增 `workflow-paths` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `paths:` 与 `paths-ignore:` 列表里的 glob 模式在仓库中匹配不到任何文件时报 warning，精确到模式所在行号；支持 `**` 递归与 `**/` 零层目录、引号与行尾注释，行内 `paths: [...]` 写法跳过；支持 `ignore` 与 `disable`
+- [x] 新增 7 项检查测试（252 → 259），8 个本地仓库扫描保持 0 findings
+
 ## 0.38.0（已完成）
 
 - [x] 新增 `package-scripts` 检查：根目录 `package.json` 的 `scripts` 中 `node` / `python` / `python3` / `bash` / `sh` / `bun` 命令引用的本地脚本文件不存在时报 warning；支持 `&&` / `||` / `;` 多命令，跳过 `--check` 等选项与 `-c` / `-e` / `-m` 内联代码或模块；无 `package.json`、无 `scripts` 或无效 JSON 跳过；支持 `disable`
