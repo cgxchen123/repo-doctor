@@ -123,7 +123,7 @@ class CliTests(unittest.TestCase):
     def test_list_checks_lists_all_names(self):
         code, out, _ = self.run_cli(["--list-checks"])
         self.assertEqual(code, 0)
-        for name in ("required-files", "readme-sections", "readme-title", "readme-image-alt", "docs-index", "local-links", "markdown-fences", "markdown-tables", "markdown-headings", "secrets", "merge-conflicts", "stale-counts", "workflow-action-refs", "workflow-job-timeout", "workflow-paths", "workflow-deprecated-commands", "package-fields", "package-scripts", "license-mismatch", "large-files"):
+        for name in ("required-files", "readme-sections", "readme-title", "readme-image-alt", "docs-index", "local-links", "markdown-fences", "markdown-tables", "markdown-headings", "secrets", "merge-conflicts", "stale-counts", "workflow-action-refs", "workflow-job-timeout", "workflow-paths", "workflow-deprecated-commands", "workflow-pull-request-target", "package-fields", "package-scripts", "license-mismatch", "large-files"):
             self.assertIn(name, out)
 
     def test_list_checks_json_outputs_names_and_descriptions(self):
@@ -140,6 +140,7 @@ class CliTests(unittest.TestCase):
         self.assertIn({"name": "workflow-job-timeout", "description": CHECK_DESCRIPTIONS["workflow-job-timeout"]}, checks)
         self.assertIn({"name": "workflow-paths", "description": CHECK_DESCRIPTIONS["workflow-paths"]}, checks)
         self.assertIn({"name": "workflow-deprecated-commands", "description": CHECK_DESCRIPTIONS["workflow-deprecated-commands"]}, checks)
+        self.assertIn({"name": "workflow-pull-request-target", "description": CHECK_DESCRIPTIONS["workflow-pull-request-target"]}, checks)
         self.assertIn({"name": "docs-index", "description": CHECK_DESCRIPTIONS["docs-index"]}, checks)
         self.assertIn({"name": "package-fields", "description": CHECK_DESCRIPTIONS["package-fields"]}, checks)
         self.assertIn({"name": "package-scripts", "description": CHECK_DESCRIPTIONS["package-scripts"]}, checks)

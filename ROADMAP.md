@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.44.0（已完成）
+
+- [x] 新增 `workflow-pull-request-target` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中非注释行使用 `pull_request_target` 触发时报告 warning，精确到行号；支持 `ignore` 与 `disable`
+- [x] 新增 6 项检查测试（285 → 291），8 个本地仓库扫描保持 0 findings
+
 ## 0.43.0（已完成）
 
 - [x] 新增 `workflow-deprecated-commands` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中非注释行出现 `::set-output`、`::save-state`、`::set-env`、`::add-path` 时报告 warning，精确到行号；支持 `ignore` 与 `disable`

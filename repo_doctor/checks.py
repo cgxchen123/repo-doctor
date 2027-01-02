@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, docs index, licenses, license mismatches, community files, links, Markdown code fences, tables and heading levels, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, workflow paths filters, deprecated workflow commands, package.json fields and script files, and large files."""
+"""Repository health checks for README, README title, README image alt text, docs index, licenses, license mismatches, community files, links, Markdown code fences, tables and heading levels, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, workflow paths filters, deprecated workflow commands, pull_request_target triggers, package.json fields and script files, and large files."""
 
 from __future__ import annotations
 
@@ -106,6 +106,7 @@ CHECK_DESCRIPTIONS = {
     "workflow-job-timeout": "GitHub Actions jobs that do not set timeout-minutes",
     "workflow-paths": "GitHub Actions paths filters that match no files in the repository",
     "workflow-deprecated-commands": "GitHub Actions workflow commands ::set-output, ::save-state, ::set-env and ::add-path",
+    "workflow-pull-request-target": "GitHub Actions workflows triggered by pull_request_target",
     "package-fields": "package.json name, version, description, license and scripts fields",
     "package-scripts": "package.json scripts that reference missing local script files",
     "large-files": "files larger than the configured size limit",
@@ -798,6 +799,40 @@ def check_workflow_deprecated_commands(root: Path, ignore=()) -> list[Finding]:
     return findings
 
 
+PULL_REQUEST_TARGET_RE = re.compile(r"^\s*pull_request_target\s*:")
+
+
+def check_workflow_pull_request_target(root: Path, ignore=()) -> list[Finding]:
+    findings: list[Finding] = []
+    workflow_dir = root / WORKFLOW_DIR
+    if not workflow_dir.is_dir():
+        return findings
+    for path in sorted(workflow_dir.iterdir()):
+        if not path.is_file() or path.suffix.lower() not in (".yml", ".yaml"):
+            continue
+        rel = _rel(root, path)
+        if _matches_ignore(rel, ignore):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for number, line in enumerate(text.splitlines(), start=1):
+            if line.lstrip().startswith("#"):
+                continue
+            if PULL_REQUEST_TARGET_RE.match(line):
+                findings.append(
+                    Finding(
+                        "workflow-pull-request-target",
+                        "warning",
+                        rel,
+                        "workflow uses pull_request_target; do not check out or run untrusted pull request code with secrets",
+                        line=number,
+                    )
+                )
+    return findings
+
+
 ACTION_USE_RE = re.compile(r"^\s*(?:-\s+)?uses:\s*['\"]?([^\s'\"#]+)")
 MOVING_ACTION_REFS = {"main", "master", "head", "latest"}
 
@@ -1174,6 +1209,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_workflow_paths(root, ignore=ignore))
     if "workflow-deprecated-commands" not in disabled:
         findings.extend(check_workflow_deprecated_commands(root, ignore=ignore))
+    if "workflow-pull-request-target" not in disabled:
+        findings.extend(check_workflow_pull_request_target(root, ignore=ignore))
     if "package-fields" not in disabled:
         findings.extend(check_package_fields(root))
     if "package-scripts" not in disabled:

@@ -28,6 +28,7 @@ from repo_doctor.checks import (
     check_workflow_action_refs,
     check_workflow_deprecated_commands,
     check_workflow_job_timeout,
+    check_workflow_pull_request_target,
     check_workflow_paths,
     check_workflow_permissions,
     baseline_payload,
@@ -1210,6 +1211,66 @@ class WorkflowDeprecatedCommandTests(RepoFixture):
         self.assertIn("workflow-deprecated-commands", checks)
         checks = {finding.check for finding in run_all(self.root, disabled=["workflow-deprecated-commands"])}
         self.assertNotIn("workflow-deprecated-commands", checks)
+
+
+class WorkflowPullRequestTargetTests(RepoFixture):
+    def test_pull_request_trigger_passes(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  pull_request:\n  push:\n    branches: [main]\npermissions:\n  contents: read\n",
+        )
+        self.assertEqual(check_workflow_pull_request_target(self.root), [])
+
+    def test_pull_request_target_reported_with_line(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  pull_request_target:\n    types: [opened]\npermissions:\n  contents: read\n",
+        )
+        findings = check_workflow_pull_request_target(self.root)
+        self.assertEqual(len(findings), 1)
+        finding = findings[0]
+        self.assertEqual(finding.check, "workflow-pull-request-target")
+        self.assertEqual(finding.severity, "warning")
+        self.assertEqual(finding.path, ".github/workflows/ci.yml")
+        self.assertEqual(finding.line, 3)
+        self.assertIn("pull_request_target", finding.message)
+
+    def test_comment_line_skipped(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\n# on:\n#   pull_request_target:\non:\n  push:\n",
+        )
+        self.assertEqual(check_workflow_pull_request_target(self.root), [])
+
+    def test_pull_request_prefix_does_not_match(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  pull_request_review:\n  pull_request_review_comment:\n",
+        )
+        self.assertEqual(check_workflow_pull_request_target(self.root), [])
+
+    def test_ignore_skips_workflow(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  pull_request_target:\n",
+        )
+        self.assertEqual(check_workflow_pull_request_target(self.root, ignore=(".github/workflows/ci.yml",)), [])
+
+    def test_disable_and_run_all(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\non:\n  pull_request_target:\n",
+        )
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("workflow-pull-request-target", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["workflow-pull-request-target"])}
+        self.assertNotIn("workflow-pull-request-target", checks)
 
 
 class WorkflowPathTests(RepoFixture):
