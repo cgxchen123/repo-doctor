@@ -1,9 +1,9 @@
 # repo-doctor
 
-一个零依赖的仓库健康检查 CLI：用一条命令扫出 README 缺章节或标题、图片缺替代文本、缺 LICENSE、package.json license 与 LICENSE 不一致、社区文件缺失、Markdown 本地链接失效、代码围栏未闭合、表格列数不一致、疑似密钥泄露、合并冲突残留、文档数字过期、工作流未声明 permissions、工作流 action 使用可变分支、工作流 job 未设置超时、工作流 paths 过滤不匹配任何文件、package.json scripts 引用不存在的本地脚本和超大文件。
+一个零依赖的仓库健康检查 CLI：用一条命令扫出 README 缺章节或标题、图片缺替代文本、缺 LICENSE、package.json license 与 LICENSE 不一致、社区文件缺失、Markdown 本地链接失效、代码围栏未闭合、表格列数不一致、Markdown 标题跳级、疑似密钥泄露、合并冲突残留、文档数字过期、工作流未声明 permissions、工作流 action 使用可变分支、工作流 job 未设置超时、工作流 paths 过滤不匹配任何文件、package.json scripts 引用不存在的本地脚本和超大文件。
 
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
-- 20 类检查：必需文件、.gitignore 内容、许可证内容、许可证声明一致性、社区文件、README 章节、README 标题、README 图片替代文本、本地链接、Markdown 代码围栏、Markdown 表格列数、密钥模式、合并冲突、文档数字、工作流权限、工作流 action 引用、工作流 job 超时、工作流 paths 过滤、package.json 脚本引用、大文件
+- 21 类检查：必需文件、.gitignore 内容、许可证内容、许可证声明一致性、社区文件、README 章节、README 标题、README 图片替代文本、本地链接、Markdown 代码围栏、Markdown 表格列数、Markdown 标题层级、密钥模式、合并冲突、文档数字、工作流权限、工作流 action 引用、工作流 job 超时、工作流 paths 过滤、package.json 脚本引用、大文件
 - 输出文本、`--json` 或 `--format markdown` / `github` / `sarif` / `junit` / `html` 报告，可直接接进 CI 当门禁
 - 支持 `.repo-doctor.json` 或 `pyproject.toml` 的 `[tool.repo-doctor]` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist`、`.pio` 等目录
@@ -67,8 +67,8 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit|
 
 | 字段 | 说明 |
 | --- | --- |
-| `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`markdown-fences`、`markdown-tables`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`workflow-job-timeout`、`workflow-paths`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
-| `disable` | 要关闭的检查项列表，可选 `required-files`、`gitignore-content`、`license-content`、`license-mismatch`、`community-files`、`readme-sections`、`readme-title`、`readme-image-alt`、`local-links`、`markdown-fences`、`markdown-tables`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`workflow-job-timeout`、`workflow-paths`、`package-scripts`、`large-files`；命令行的 `--disable` 会与该列表合并 |
+| `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `local-links`、`markdown-fences`、`markdown-tables`、`markdown-headings`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`workflow-job-timeout`、`workflow-paths`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
+| `disable` | 要关闭的检查项列表，可选 `required-files`、`gitignore-content`、`license-content`、`license-mismatch`、`community-files`、`readme-sections`、`readme-title`、`readme-image-alt`、`local-links`、`markdown-fences`、`markdown-tables`、`markdown-headings`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`workflow-job-timeout`、`workflow-paths`、`package-scripts`、`large-files`；命令行的 `--disable` 会与该列表合并 |
 | `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
 | `fail_on` | 最低失败级别，可选 `error`、`warning`、`info`；CLI 的 `--fail-on` 优先于该值 |
 | `baseline` | 基线文件路径（相对仓库根目录），等价于命令行的 `--baseline`；CLI 的 `--baseline` 优先于该值；多路径时每个仓库读取各自的配置；文件不存在或格式错误返回 2 |
@@ -140,7 +140,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install repo-doctor
-        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.39.0.tar.gz
+        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.40.0.tar.gz
       - name: Repository health
         run: repo-doctor . --format github
 ```
@@ -202,6 +202,7 @@ repo-doctor . --format html --output repo-doctor-report.html
 | `local-links` | error | Markdown 里指向本地文件的链接找不到目标，报告精确到行号；扫描 `.md` 与 `.markdown` 文件，支持行内链接、引用式定义（`[label]: path`）与 HTML 标签里的 `href` / `src`（`a`、`img`、`source`、`video`、`audio`、`iframe`，单双引号均可）；`http(s)`、`mailto`、`tel`、`data`、`javascript`、`//` 与 `#锚点` 会跳过，围栏代码块与行内代码里的内容不算 |
 | `markdown-fences` | warning | Markdown 文件（`.md` / `.markdown`）中的代码围栏（```` ``` ```` 或 `~~~`）到文件结束仍未闭合时报告，精确到打开行号；关闭行须与打开行同字符且长度不短于打开行；被 `--ignore` 或配置 `ignore` 排除的文件不计入 |
 | `markdown-tables` | warning | Markdown 文件（`.md` / `.markdown`）中表格的表头行与分隔行列数不一致时报告，精确到表头行号；转义竖线 `\|` 不算列分隔，围栏代码块里的内容不算；被 `--ignore` 或配置 `ignore` 排除的文件不计入 |
+| `markdown-headings` | warning | Markdown 文件（`.md` / `.markdown`）中标题级别一次跳过两级以上（如 `#` 后直接 `###`）时报告，精确到该标题行号；首个标题可为任意级别，围栏代码块里的内容不算，`#` 后无空格不算标题；被 `--ignore` 或配置 `ignore` 排除的文件不计入 |
 | `secrets` | error | 文本文件中出现疑似 AWS Access Key、Google API Key（`AIza`）、Stripe live secret/restricted key（`sk_live_` / `rk_live_`）、Anthropic API Key（`sk-ant-`）、OpenAI project key（`sk-proj-`）、GitHub Token（`ghp_` / `gho_` / `ghu_` / `ghs_` / `ghr_` / `github_pat_`）、GitLab Token（`glpat-`）、npm Token（`npm_`）、PyPI Token（`pypi-`）、Hugging Face Token（`hf_`）、Slack Token（`xoxb-` 等）、Slack / Discord Webhook URL 或私钥块开头 |
 | `merge-conflicts` | error | 文本文件行首出现 Git 合并冲突标记（`<<<<<<< `、`||||||| `、`>>>>>>> `）时报告，精确到行号；`=======` 分隔行与行内文字不报，二进制文件跳过 |
 | `stale-counts` | error | Markdown 中的 `<!-- repo-doctor:count N "glob" -->` 标记与 glob 实际匹配的文件数不一致时报告，精确到行号；支持多个 glob（并集去重）与 `**` 递归，代码块里的标记不算 |
@@ -262,7 +263,7 @@ $ python -m repo_doctor . --format markdown
 
 ```text
 repo_doctor/
-  checks.py     # 二十类检查、Finding 数据结构、汇总与报告格式化
+  checks.py     # 二十一类检查、Finding 数据结构、汇总与报告格式化
   config.py     # .repo-doctor.json 与 pyproject.toml 配置加载与校验
   cli.py        # argparse 命令行入口
   __main__.py   # python -m repo_doctor 入口

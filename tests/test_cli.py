@@ -123,7 +123,7 @@ class CliTests(unittest.TestCase):
     def test_list_checks_lists_all_names(self):
         code, out, _ = self.run_cli(["--list-checks"])
         self.assertEqual(code, 0)
-        for name in ("required-files", "readme-sections", "readme-title", "readme-image-alt", "local-links", "markdown-fences", "markdown-tables", "secrets", "merge-conflicts", "stale-counts", "workflow-action-refs", "workflow-job-timeout", "workflow-paths", "package-scripts", "license-mismatch", "large-files"):
+        for name in ("required-files", "readme-sections", "readme-title", "readme-image-alt", "local-links", "markdown-fences", "markdown-tables", "markdown-headings", "secrets", "merge-conflicts", "stale-counts", "workflow-action-refs", "workflow-job-timeout", "workflow-paths", "package-scripts", "license-mismatch", "large-files"):
             self.assertIn(name, out)
 
     def test_list_checks_json_outputs_names_and_descriptions(self):
@@ -135,6 +135,7 @@ class CliTests(unittest.TestCase):
         self.assertIn({"name": "readme-image-alt", "description": CHECK_DESCRIPTIONS["readme-image-alt"]}, checks)
         self.assertIn({"name": "markdown-fences", "description": CHECK_DESCRIPTIONS["markdown-fences"]}, checks)
         self.assertIn({"name": "markdown-tables", "description": CHECK_DESCRIPTIONS["markdown-tables"]}, checks)
+        self.assertIn({"name": "markdown-headings", "description": CHECK_DESCRIPTIONS["markdown-headings"]}, checks)
         self.assertIn({"name": "workflow-action-refs", "description": CHECK_DESCRIPTIONS["workflow-action-refs"]}, checks)
         self.assertIn({"name": "workflow-job-timeout", "description": CHECK_DESCRIPTIONS["workflow-job-timeout"]}, checks)
         self.assertIn({"name": "workflow-paths", "description": CHECK_DESCRIPTIONS["workflow-paths"]}, checks)

@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.40.0（已完成）
+
+- [x] 新增 `markdown-headings` 检查：Markdown 文件（`.md` / `.markdown`）中标题级别一次跳过两级以上（如 `#` 后直接 `###`）时报 warning，精确到该标题行号；首个标题可为任意级别，围栏代码块里的内容不算，`#` 后无空格不算标题；支持 `ignore` 与 `disable`
+- [x] 新增 7 项检查测试（259 → 266），8 个本地仓库扫描保持 0 findings（同步修正 daily `IMPROVEMENT_RECORD_SPEC.md` 模板标题跳级）
+
 ## 0.39.0（已完成）
 
 - [x] 新增 `workflow-paths` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `paths:` 与 `paths-ignore:` 列表里的 glob 模式在仓库中匹配不到任何文件时报 warning，精确到模式所在行号；支持 `**` 递归与 `**/` 零层目录、引号与行尾注释，行内 `paths: [...]` 写法跳过；支持 `ignore` 与 `disable`

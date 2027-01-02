@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, workflow paths filters, package.json script files and large files."""
+"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences, tables and heading levels, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, workflow paths filters, package.json script files and large files."""
 
 from __future__ import annotations
 
@@ -96,6 +96,7 @@ CHECK_DESCRIPTIONS = {
     "local-links": "broken local Markdown links (inline links and reference definitions)",
     "markdown-fences": "unclosed Markdown code fences",
     "markdown-tables": "Markdown table header and separator column counts match",
+    "markdown-headings": "Markdown heading levels that skip a level",
     "secrets": "possible AWS/Google/Stripe/Anthropic/OpenAI keys, GitHub/GitLab/npm/PyPI/Hugging Face/Slack tokens, Slack/Discord webhooks and private key blocks",
     "merge-conflicts": "unresolved Git merge conflict markers (<<<<<<<, |||||||, >>>>>>>)",
     "stale-counts": "documented file counts that no longer match the glob they describe",
@@ -573,6 +574,38 @@ def check_markdown_tables(root: Path, ignore=()) -> list[Finding]:
     return findings
 
 
+MD_HEADING_RE = re.compile(r"^\s{0,3}(#{1,6})\s+\S")
+
+
+def check_markdown_headings(root: Path, ignore=()) -> list[Finding]:
+    findings: list[Finding] = []
+    for path in _walk_files(root, ignore):
+        if path.suffix.lower() not in (".md", ".markdown"):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        previous = 0
+        for lineno, line in _iter_non_fence_lines(text):
+            match = MD_HEADING_RE.match(line)
+            if not match:
+                continue
+            level = len(match.group(1))
+            if previous and level > previous + 1:
+                findings.append(
+                    Finding(
+                        "markdown-headings",
+                        "warning",
+                        _rel(root, path),
+                        f"heading level jumps from {previous} to {level}",
+                        line=lineno,
+                    )
+                )
+            previous = level
+    return findings
+
+
 def _is_text_file(path: Path) -> bool:
     return path.suffix.lower() in TEXT_SUFFIXES or path.name in (".env", ".env.example")
 
@@ -1034,6 +1067,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_markdown_fences(root, ignore=ignore))
     if "markdown-tables" not in disabled:
         findings.extend(check_markdown_tables(root, ignore=ignore))
+    if "markdown-headings" not in disabled:
+        findings.extend(check_markdown_headings(root, ignore=ignore))
     if "secrets" not in disabled:
         findings.extend(check_secrets(root, ignore=ignore))
     if "merge-conflicts" not in disabled:

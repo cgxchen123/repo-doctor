@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.40.0] - 2027-01-02
+
+### 新增
+
+- 新增 `markdown-headings` 检查：Markdown 文件（`.md` / `.markdown`）中标题级别一次跳过两级以上（如 `#` 后直接 `###`）时报 warning，精确到该标题行号；首个标题可为任意级别，围栏代码块里的内容不算，`#` 后无空格不算标题；支持 `ignore` 与 `disable`
+- `tests/test_checks.py` 新增 7 项检查测试（259 → 266）
+
 ## [0.39.0] - 2027-01-02
 
 ### 新增

@@ -12,6 +12,7 @@ from repo_doctor.checks import (
     check_license_mismatch,
     check_local_links,
     check_markdown_fences,
+    check_markdown_headings,
     check_markdown_tables,
     check_package_scripts,
     check_community_files,
@@ -541,6 +542,45 @@ class MarkdownTableTests(RepoFixture):
     def test_ignore_pattern_skips_file(self):
         write(self.root, "docs/generated.md", "| a | b |\n| --- | --- | --- |\n")
         self.assertEqual(check_markdown_tables(self.root, ignore=("docs/generated.md",)), [])
+
+
+class MarkdownHeadingTests(RepoFixture):
+    def test_valid_hierarchy_passes(self):
+        write(self.root, "README.md", "# demo\n\n## 用法\n\n### 细节\n\n## 贡献\n\n# 附录\n")
+        self.assertEqual(check_markdown_headings(self.root), [])
+
+    def test_skipped_level_reported_with_line(self):
+        write(self.root, "docs/guide.md", "# guide\n\n### too deep\n")
+        findings = check_markdown_headings(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "markdown-headings")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, "docs/guide.md")
+        self.assertEqual(findings[0].line, 3)
+        self.assertEqual(findings[0].message, "heading level jumps from 1 to 3")
+
+    def test_first_heading_may_start_anywhere(self):
+        write(self.root, "README.md", "### deep start\n\n## less deep\n")
+        self.assertEqual(check_markdown_headings(self.root), [])
+
+    def test_heading_inside_code_fence_ignored(self):
+        write(self.root, "README.md", "```markdown\n# a\n### c\n```\n")
+        self.assertEqual(check_markdown_headings(self.root), [])
+
+    def test_hash_without_space_is_not_heading(self):
+        write(self.root, "README.md", "#tag\n### first real heading\n")
+        self.assertEqual(check_markdown_headings(self.root), [])
+
+    def test_ignore_pattern_skips_file(self):
+        write(self.root, "docs/generated.md", "# a\n### c\n")
+        self.assertEqual(check_markdown_headings(self.root, ignore=("docs/generated.md",)), [])
+
+    def test_disable_and_run_all(self):
+        write(self.root, "README.md", "# a\n### c\n")
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("markdown-headings", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["markdown-headings"])}
+        self.assertNotIn("markdown-headings", checks)
 
 
 class SecretTests(RepoFixture):
