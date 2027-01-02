@@ -308,6 +308,8 @@ MIT，详见 [LICENSE](LICENSE)。
 <!-- repo-stats:start -->
 ## 仓库数据
 
+[![Stars](https://img.shields.io/github/stars/cgxchen123/repo-doctor?style=flat-square&label=Stars)](https://github.com/cgxchen123/repo-doctor/stargazers) [![Forks](https://img.shields.io/github/forks/cgxchen123/repo-doctor?style=flat-square&label=Forks)](https://github.com/cgxchen123/repo-doctor/forks) [![Watchers](https://img.shields.io/github/watchers/cgxchen123/repo-doctor?style=flat-square&label=Watchers)](https://github.com/cgxchen123/repo-doctor/watchers)
+
 | 指标 | 数量 |
 | --- | ---: |
 | 收藏（Stars） | 0 |
