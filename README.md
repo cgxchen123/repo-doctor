@@ -304,3 +304,19 @@ twine upload dist/*
 ## 许可证
 
 MIT，详见 [LICENSE](LICENSE)。
+
+<!-- repo-stats:start -->
+## 仓库数据
+
+| 指标 | 数量 |
+| --- | ---: |
+| 收藏（Stars） | 0 |
+| 关注（Watchers） | 0 |
+| 复刻（Forks） | 0 |
+| 最近 14 天浏览（独立访客） | 35（35） |
+| 累计浏览 | 35 |
+| 最近 14 天克隆（独立克隆） | 571（154） |
+| 累计克隆 | 571 |
+
+<sub>数据来自 GitHub Traffic API；最近 14 天由 GitHub 提供，累计值由每日自动记录。最后更新：2027-01-02</sub>
+<!-- repo-stats:end -->
