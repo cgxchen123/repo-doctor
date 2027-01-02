@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.38.0（已完成）
+
+- [x] 新增 `package-scripts` 检查：根目录 `package.json` 的 `scripts` 中 `node` / `python` / `python3` / `bash` / `sh` / `bun` 命令引用的本地脚本文件不存在时报 warning；支持 `&&` / `||` / `;` 多命令，跳过 `--check` 等选项与 `-c` / `-e` / `-m` 内联代码或模块；无 `package.json`、无 `scripts` 或无效 JSON 跳过；支持 `disable`
+- [x] 新增 7 项检查测试（245 → 252），8 个本地仓库扫描保持 0 findings
+
 ## 0.37.0（已完成）
 
 - [x] 新增 `workflow-job-timeout` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `jobs:` 下的 job 没有设置 `timeout-minutes` 时报 warning，精确到 job 定义行号；注释行与步骤 `with:` 里的同名输入不算；支持 `ignore` 与 `disable`

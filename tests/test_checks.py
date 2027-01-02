@@ -13,6 +13,7 @@ from repo_doctor.checks import (
     check_local_links,
     check_markdown_fences,
     check_markdown_tables,
+    check_package_scripts,
     check_community_files,
     check_merge_conflicts,
     check_readme_image_alt,
@@ -901,6 +902,85 @@ class WorkflowJobTimeoutTests(RepoFixture):
         self.assertIn("workflow-job-timeout", checks)
         checks = {finding.check for finding in run_all(self.root, disabled=["workflow-job-timeout"])}
         self.assertNotIn("workflow-job-timeout", checks)
+
+
+class PackageScriptTests(RepoFixture):
+    def test_existing_script_files_pass(self):
+        write(self.root, "index.js", "export {};\n")
+        write(self.root, "scripts/check.mjs", "export {};\n")
+        write(
+            self.root,
+            "package.json",
+            json.dumps({"scripts": {"check": "node --check index.js && node scripts/check.mjs"}}),
+        )
+        self.assertEqual(check_package_scripts(self.root), [])
+
+    def test_missing_script_file_reported(self):
+        write(
+            self.root,
+            "package.json",
+            json.dumps({"scripts": {"check": "node scripts/missing.mjs"}}),
+        )
+        findings = check_package_scripts(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].check, "package-scripts")
+        self.assertEqual(findings[0].severity, "warning")
+        self.assertEqual(findings[0].path, "package.json")
+        self.assertIn('script "check" references missing file: scripts/missing.mjs', findings[0].message)
+
+    def test_inline_code_module_and_test_runner_commands_skipped(self):
+        write(
+            self.root,
+            "package.json",
+            json.dumps({"scripts": {
+                "test": "node --test",
+                "eval": "node -e \"console.log('hi')\"",
+                "unit": "python -m unittest discover -s tests",
+                "inline": "python -c \"print(1)\"",
+                "run": "npm run check",
+            }}),
+        )
+        self.assertEqual(check_package_scripts(self.root), [])
+
+    def test_python_and_bash_scripts_checked(self):
+        write(self.root, "scripts/ok.py", "print('ok')\n")
+        write(
+            self.root,
+            "package.json",
+            json.dumps({"scripts": {"lint": "python scripts/ok.py; bash scripts/missing.sh"}}),
+        )
+        findings = check_package_scripts(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("missing file: scripts/missing.sh", findings[0].message)
+
+    def test_missing_or_invalid_package_json_skipped(self):
+        self.assertEqual(check_package_scripts(self.root), [])
+        write(self.root, "package.json", "{not json")
+        self.assertEqual(check_package_scripts(self.root), [])
+        write(self.root, "package.json", json.dumps({"name": "x"}))
+        self.assertEqual(check_package_scripts(self.root), [])
+        write(self.root, "package.json", json.dumps({"scripts": {"check": 42}}))
+        self.assertEqual(check_package_scripts(self.root), [])
+
+    def test_option_arguments_before_script_are_skipped(self):
+        write(self.root, "scripts/run.mjs", "export {};\n")
+        write(
+            self.root,
+            "package.json",
+            json.dumps({"scripts": {"start": "node --require dotenv/config scripts/run.mjs"}}),
+        )
+        self.assertEqual(check_package_scripts(self.root), [])
+
+    def test_run_all_includes_and_disable_skips(self):
+        write(
+            self.root,
+            "package.json",
+            json.dumps({"scripts": {"check": "node scripts/missing.mjs"}}),
+        )
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("package-scripts", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["package-scripts"])}
+        self.assertNotIn("package-scripts", checks)
 
 
 class ReportTests(RepoFixture):

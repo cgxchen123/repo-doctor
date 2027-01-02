@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts and large files."""
+"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences and tables, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, package.json script files and large files."""
 
 from __future__ import annotations
 
@@ -102,6 +102,7 @@ CHECK_DESCRIPTIONS = {
     "workflow-permissions": "GitHub Actions workflows that do not declare permissions",
     "workflow-action-refs": "GitHub Actions uses: references that point at a moving branch instead of a tag or SHA",
     "workflow-job-timeout": "GitHub Actions jobs that do not set timeout-minutes",
+    "package-scripts": "package.json scripts that reference missing local script files",
     "large-files": "files larger than the configured size limit",
 }
 
@@ -844,6 +845,68 @@ def check_workflow_job_timeout(root: Path, ignore=()) -> list[Finding]:
     return findings
 
 
+SCRIPT_COMMANDS = {"node", "python", "python3", "bash", "sh", "bun"}
+SCRIPT_STOP_FLAGS = {"-c", "-e", "-m", "--eval", "--print"}
+SCRIPT_ARG_FLAGS = {"--require", "-r", "--loader", "--import", "--env-file"}
+
+
+def _script_paths(command: str) -> list[str]:
+    tokens = command.split()
+    if not tokens or tokens[0] not in SCRIPT_COMMANDS:
+        return []
+    paths: list[str] = []
+    skip_next = False
+    for token in tokens[1:]:
+        if skip_next:
+            skip_next = False
+            continue
+        if token in SCRIPT_STOP_FLAGS:
+            break
+        if token.startswith("-"):
+            if token in SCRIPT_ARG_FLAGS:
+                skip_next = True
+            continue
+        paths.append(token)
+        break
+    return paths
+
+
+def check_package_scripts(root: Path) -> list[Finding]:
+    package_path = root / "package.json"
+    if not package_path.is_file():
+        return []
+    try:
+        package = json.loads(package_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return []
+    if not isinstance(package, dict):
+        return []
+    scripts = package.get("scripts")
+    if not isinstance(scripts, dict):
+        return []
+    findings: list[Finding] = []
+    for name, value in scripts.items():
+        if not isinstance(value, str):
+            continue
+        for part in re.split(r"&&|\|\||;", value):
+            for token in _script_paths(part.strip()):
+                if "$" in token or "://" in token:
+                    continue
+                if not ("/" in token or "." in token):
+                    continue
+                if (root / token).is_file():
+                    continue
+                findings.append(
+                    Finding(
+                        "package-scripts",
+                        "warning",
+                        "package.json",
+                        f'script "{name}" references missing file: {token}',
+                    )
+                )
+    return findings
+
+
 def check_large_files(root: Path, max_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
@@ -893,6 +956,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_workflow_action_refs(root, ignore=ignore))
     if "workflow-job-timeout" not in disabled:
         findings.extend(check_workflow_job_timeout(root, ignore=ignore))
+    if "package-scripts" not in disabled:
+        findings.extend(check_package_scripts(root))
     if "large-files" not in disabled:
         findings.extend(check_large_files(root, max_bytes=max_file_bytes, ignore=ignore))
     return findings

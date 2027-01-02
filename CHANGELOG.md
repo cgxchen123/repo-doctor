@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.38.0] - 2027-01-02
+
+### 新增
+
+- 新增 `package-scripts` 检查：根目录 `package.json` 的 `scripts` 中 `node` / `python` / `python3` / `bash` / `sh` / `bun` 命令引用的本地脚本文件不存在时报 warning；支持 `&&` / `||` / `;` 多命令，跳过 `--check` 等选项与 `-c` / `-e` / `-m` 内联代码或模块；无 `package.json`、无 `scripts` 或无效 JSON 跳过；支持 `disable`
+- `tests/test_checks.py` 新增 7 项检查测试（245 → 252）
+
 ## [0.37.0] - 2027-01-02
 
 ### 新增
