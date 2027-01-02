@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences, tables and heading levels, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, workflow paths filters, package.json fields and script files, and large files."""
+"""Repository health checks for README, README title, README image alt text, docs index, licenses, license mismatches, community files, links, Markdown code fences, tables and heading levels, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, workflow paths filters, package.json fields and script files, and large files."""
 
 from __future__ import annotations
 
@@ -93,6 +93,7 @@ CHECK_DESCRIPTIONS = {
     "readme-sections": "README sections: quick start, usage, license, contributing",
     "readme-title": "README starts with an H1 title",
     "readme-image-alt": "README images include alt text",
+    "docs-index": "docs Markdown files that are not mentioned in README.md",
     "local-links": "broken local Markdown links (inline links and reference definitions)",
     "markdown-fences": "unclosed Markdown code fences",
     "markdown-tables": "Markdown table header and separator column counts match",
@@ -448,6 +449,29 @@ def _local_target(raw_target: str) -> str | None:
         return None
     target = target.split("#", 1)[0]
     return target or None
+
+
+def check_docs_index(root: Path, ignore=()) -> list[Finding]:
+    docs_dir = root / "docs"
+    readme_path = root / "README.md"
+    if not docs_dir.is_dir() or not readme_path.is_file():
+        return []
+    try:
+        readme = readme_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    patterns = tuple(ignore)
+    findings: list[Finding] = []
+    for path in sorted(docs_dir.rglob("*.md")):
+        if not path.is_file():
+            continue
+        rel = _rel(root, path)
+        if patterns and _matches_ignore(rel, patterns):
+            continue
+        if rel in readme or path.name in readme:
+            continue
+        findings.append(Finding("docs-index", "warning", rel, "docs file is not mentioned in README.md"))
+    return findings
 
 
 def check_local_links(root: Path, ignore=()) -> list[Finding]:
@@ -1087,6 +1111,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_readme_title(root))
     if "readme-image-alt" not in disabled:
         findings.extend(check_readme_image_alt(root))
+    if "docs-index" not in disabled:
+        findings.extend(check_docs_index(root, ignore))
     if "local-links" not in disabled:
         findings.extend(check_local_links(root, ignore))
     if "markdown-fences" not in disabled:

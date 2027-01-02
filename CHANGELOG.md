@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.42.0] - 2027-01-02
+
+### 新增
+
+- 新增 `docs-index` 检查：根目录 `docs/` 下（含子目录）的每个 `.md` 文件未在 `README.md` 中提及（相对路径或文件名）时报 warning；缺 `docs/` 目录或 `README.md` 跳过；支持 `ignore` 与 `disable`
+- `tests/test_checks.py` 新增 7 项检查测试（272 → 279）
+
 ## [0.41.0] - 2027-01-02
 
 ### 新增

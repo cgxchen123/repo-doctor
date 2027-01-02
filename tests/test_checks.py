@@ -6,6 +6,7 @@ from xml.etree import ElementTree
 
 from repo_doctor.checks import (
     Finding,
+    check_docs_index,
     check_gitignore_content,
     check_large_files,
     check_license_content,
@@ -1023,6 +1024,60 @@ class PackageScriptTests(RepoFixture):
         self.assertIn("package-scripts", checks)
         checks = {finding.check for finding in run_all(self.root, disabled=["package-scripts"])}
         self.assertNotIn("package-scripts", checks)
+
+
+class DocsIndexTests(RepoFixture):
+    def test_docs_mentioned_by_path_or_name_pass(self):
+        write(self.root, "README.md", GOOD_README + "\n见 docs/setup.md 与 guide.md\n")
+        write(self.root, "docs/setup.md", "# setup\n")
+        write(self.root, "docs/guide.md", "# guide\n")
+        self.assertEqual(check_docs_index(self.root), [])
+
+    def test_unmentioned_doc_reported(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "docs/missing.md", "# missing\n")
+        findings = check_docs_index(self.root)
+        self.assertEqual(len(findings), 1)
+        finding = findings[0]
+        self.assertEqual(finding.check, "docs-index")
+        self.assertEqual(finding.severity, "warning")
+        self.assertEqual(finding.path, "docs/missing.md")
+        self.assertEqual(finding.message, "docs file is not mentioned in README.md")
+
+    def test_name_mention_counts_as_covered(self):
+        write(self.root, "README.md", GOOD_README + "\nmissing.md\n")
+        write(self.root, "docs/missing.md", "# missing\n")
+        self.assertEqual(check_docs_index(self.root), [])
+
+    def test_nested_docs_checked(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "docs/sub/deep.md", "# deep\n")
+        findings = check_docs_index(self.root)
+        self.assertEqual([finding.path for finding in findings], ["docs/sub/deep.md"])
+
+    def test_missing_docs_dir_or_readme_skipped(self):
+        self.assertEqual(check_docs_index(self.root), [])
+        write(self.root, "docs/missing.md", "# missing\n")
+        self.assertEqual(check_docs_index(self.root), [])
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "docs/image.png", "binary")
+        findings = check_docs_index(self.root)
+        self.assertEqual([finding.path for finding in findings], ["docs/missing.md"])
+
+    def test_ignore_skips_docs(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "docs/generated/page.md", "# page\n")
+        self.assertEqual(check_docs_index(self.root, ignore=("docs/generated/**",)), [])
+        findings = check_docs_index(self.root)
+        self.assertEqual([finding.path for finding in findings], ["docs/generated/page.md"])
+
+    def test_disable_and_run_all(self):
+        write(self.root, "README.md", GOOD_README)
+        write(self.root, "docs/missing.md", "# missing\n")
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("docs-index", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["docs-index"])}
+        self.assertNotIn("docs-index", checks)
 
 
 class PackageFieldTests(RepoFixture):

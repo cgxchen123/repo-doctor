@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.42.0（已完成）
+
+- [x] 新增 `docs-index` 检查：根目录 `docs/` 下（含子目录）的每个 `.md` 文件未在 `README.md` 中提及（相对路径或文件名）时报 warning；缺 `docs/` 目录或 `README.md` 跳过；支持 `ignore` 与 `disable`
+- [x] 新增 7 项检查测试（272 → 279），8 个本地仓库扫描保持 0 findings
+
 ## 0.41.0（已完成）
 
 - [x] 新增 `package-fields` 检查：根目录 `package.json` 缺必填字段时报告——`name`、`version` 缺失或为空报 error，`description`、`license` 缺失报 warning，`scripts` 缺失或为空对象报 warning；无 `package.json`、无效 JSON 或非对象跳过；支持 `disable`
