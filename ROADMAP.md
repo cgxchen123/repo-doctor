@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.41.0（已完成）
+
+- [x] 新增 `package-fields` 检查：根目录 `package.json` 缺必填字段时报告——`name`、`version` 缺失或为空报 error，`description`、`license` 缺失报 warning，`scripts` 缺失或为空对象报 warning；无 `package.json`、无效 JSON 或非对象跳过；支持 `disable`
+- [x] 新增 6 项检查测试（266 → 272），8 个本地仓库扫描保持 0 findings
+
 ## 0.40.0（已完成）
 
 - [x] 新增 `markdown-headings` 检查：Markdown 文件（`.md` / `.markdown`）中标题级别一次跳过两级以上（如 `#` 后直接 `###`）时报 warning，精确到该标题行号；首个标题可为任意级别，围栏代码块里的内容不算，`#` 后无空格不算标题；支持 `ignore` 与 `disable`

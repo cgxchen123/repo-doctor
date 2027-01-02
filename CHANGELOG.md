@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.41.0] - 2027-01-02
+
+### 新增
+
+- 新增 `package-fields` 检查：根目录 `package.json` 缺必填字段时报告——`name`、`version` 缺失或为空报 error，`description`、`license` 缺失报 warning，`scripts` 缺失或为空对象报 warning；无 `package.json`、无效 JSON 或非对象跳过；支持 `disable`
+- `tests/test_checks.py` 新增 6 项检查测试（266 → 272）
+
 ## [0.40.0] - 2027-01-02
 
 ### 新增

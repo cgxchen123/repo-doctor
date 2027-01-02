@@ -14,6 +14,7 @@ from repo_doctor.checks import (
     check_markdown_fences,
     check_markdown_headings,
     check_markdown_tables,
+    check_package_fields,
     check_package_scripts,
     check_community_files,
     check_merge_conflicts,
@@ -1022,6 +1023,70 @@ class PackageScriptTests(RepoFixture):
         self.assertIn("package-scripts", checks)
         checks = {finding.check for finding in run_all(self.root, disabled=["package-scripts"])}
         self.assertNotIn("package-scripts", checks)
+
+
+class PackageFieldTests(RepoFixture):
+    def test_complete_package_passes(self):
+        write(
+            self.root,
+            "package.json",
+            json.dumps({
+                "name": "demo",
+                "version": "1.0.0",
+                "description": "demo package",
+                "license": "MIT",
+                "scripts": {"test": "node --test"},
+            }),
+        )
+        self.assertEqual(check_package_fields(self.root), [])
+
+    def test_missing_name_and_version_reported_as_errors(self):
+        write(self.root, "package.json", json.dumps({"description": "demo", "license": "MIT", "scripts": {"test": "node --test"}}))
+        findings = check_package_fields(self.root)
+        self.assertEqual(len(findings), 2)
+        for finding in findings:
+            self.assertEqual(finding.check, "package-fields")
+            self.assertEqual(finding.severity, "error")
+            self.assertEqual(finding.path, "package.json")
+        messages = [finding.message for finding in findings]
+        self.assertIn("missing or empty name", messages)
+        self.assertIn("missing or empty version", messages)
+
+    def test_missing_description_license_scripts_reported_as_warnings(self):
+        write(self.root, "package.json", json.dumps({"name": "demo", "version": "1.0.0"}))
+        findings = check_package_fields(self.root)
+        self.assertEqual(len(findings), 3)
+        for finding in findings:
+            self.assertEqual(finding.severity, "warning")
+        messages = [finding.message for finding in findings]
+        self.assertIn("missing description", messages)
+        self.assertIn("missing license", messages)
+        self.assertIn("missing or empty scripts", messages)
+
+    def test_blank_fields_reported(self):
+        write(
+            self.root,
+            "package.json",
+            json.dumps({"name": " ", "version": "", "description": "", "license": "", "scripts": {}}),
+        )
+        findings = check_package_fields(self.root)
+        self.assertEqual(len(findings), 5)
+        severities = sorted(finding.severity for finding in findings)
+        self.assertEqual(severities, ["error", "error", "warning", "warning", "warning"])
+
+    def test_missing_or_invalid_package_skipped(self):
+        self.assertEqual(check_package_fields(self.root), [])
+        write(self.root, "package.json", "{not json")
+        self.assertEqual(check_package_fields(self.root), [])
+        write(self.root, "package.json", "[]")
+        self.assertEqual(check_package_fields(self.root), [])
+
+    def test_disable_and_run_all(self):
+        write(self.root, "package.json", json.dumps({"name": "demo"}))
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("package-fields", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["package-fields"])}
+        self.assertNotIn("package-fields", checks)
 
 
 class WorkflowPathTests(RepoFixture):

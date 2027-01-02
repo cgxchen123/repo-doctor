@@ -1,4 +1,4 @@
-"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences, tables and heading levels, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, workflow paths filters, package.json script files and large files."""
+"""Repository health checks for README, README title, README image alt text, licenses, license mismatches, community files, links, Markdown code fences, tables and heading levels, secrets, merge conflicts, stale counts, workflow permissions, workflow action refs, workflow job timeouts, workflow paths filters, package.json fields and script files, and large files."""
 
 from __future__ import annotations
 
@@ -104,6 +104,7 @@ CHECK_DESCRIPTIONS = {
     "workflow-action-refs": "GitHub Actions uses: references that point at a moving branch instead of a tag or SHA",
     "workflow-job-timeout": "GitHub Actions jobs that do not set timeout-minutes",
     "workflow-paths": "GitHub Actions paths filters that match no files in the repository",
+    "package-fields": "package.json name, version, description, license and scripts fields",
     "package-scripts": "package.json scripts that reference missing local script files",
     "large-files": "files larger than the configured size limit",
 }
@@ -1030,6 +1031,31 @@ def check_workflow_paths(root: Path, ignore=()) -> list[Finding]:
     return findings
 
 
+def check_package_fields(root: Path) -> list[Finding]:
+    package_path = root / "package.json"
+    if not package_path.is_file():
+        return []
+    try:
+        package = json.loads(package_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return []
+    if not isinstance(package, dict):
+        return []
+    findings: list[Finding] = []
+    for field in ("name", "version"):
+        value = package.get(field)
+        if not isinstance(value, str) or not value.strip():
+            findings.append(Finding("package-fields", "error", "package.json", f"missing or empty {field}"))
+    for field in ("description", "license"):
+        value = package.get(field)
+        if not isinstance(value, str) or not value.strip():
+            findings.append(Finding("package-fields", "warning", "package.json", f"missing {field}"))
+    scripts = package.get("scripts")
+    if not isinstance(scripts, dict) or not scripts:
+        findings.append(Finding("package-fields", "warning", "package.json", "missing or empty scripts"))
+    return findings
+
+
 def check_large_files(root: Path, max_bytes: int = 1_000_000, ignore=()) -> list[Finding]:
     findings: list[Finding] = []
     for path in _walk_files(root, ignore):
@@ -1083,6 +1109,8 @@ def run_all(root: Path, max_file_bytes: int = 1_000_000, ignore=(), disabled=())
         findings.extend(check_workflow_job_timeout(root, ignore=ignore))
     if "workflow-paths" not in disabled:
         findings.extend(check_workflow_paths(root, ignore=ignore))
+    if "package-fields" not in disabled:
+        findings.extend(check_package_fields(root))
     if "package-scripts" not in disabled:
         findings.extend(check_package_scripts(root))
     if "large-files" not in disabled:
