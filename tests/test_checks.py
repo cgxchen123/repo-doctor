@@ -26,6 +26,7 @@ from repo_doctor.checks import (
     check_secrets,
     check_stale_counts,
     check_workflow_action_refs,
+    check_workflow_deprecated_commands,
     check_workflow_job_timeout,
     check_workflow_paths,
     check_workflow_permissions,
@@ -1142,6 +1143,73 @@ class PackageFieldTests(RepoFixture):
         self.assertIn("package-fields", checks)
         checks = {finding.check for finding in run_all(self.root, disabled=["package-fields"])}
         self.assertNotIn("package-fields", checks)
+
+
+class WorkflowDeprecatedCommandTests(RepoFixture):
+    def test_clean_workflow_passes(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    steps:\n      - run: echo \"ok\" >> $GITHUB_OUTPUT\n",
+        )
+        self.assertEqual(check_workflow_deprecated_commands(self.root), [])
+
+    def test_set_output_reported_with_line(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    steps:\n      - run: echo \"::set-output name=version::1.0\"\n",
+        )
+        findings = check_workflow_deprecated_commands(self.root)
+        self.assertEqual(len(findings), 1)
+        finding = findings[0]
+        self.assertEqual(finding.check, "workflow-deprecated-commands")
+        self.assertEqual(finding.severity, "warning")
+        self.assertEqual(finding.path, ".github/workflows/ci.yml")
+        self.assertEqual(finding.line, 5)
+        self.assertIn("::set-output", finding.message)
+
+    def test_save_state_set_env_and_add_path_reported(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    steps:\n"
+            "      - run: echo \"::save-state name=x::y\"\n"
+            "      - run: echo \"::set-env name=A::B\"\n"
+            "      - run: echo \"::add-path::/tmp/bin\"\n",
+        )
+        findings = check_workflow_deprecated_commands(self.root)
+        self.assertEqual([finding.line for finding in findings], [5, 6, 7])
+        messages = " ".join(finding.message for finding in findings)
+        for name in ("::save-state", "::set-env", "::add-path"):
+            self.assertIn(name, messages)
+
+    def test_comment_line_skipped(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\n# echo \"::set-output name=x::y\"\njobs: {}\n",
+        )
+        self.assertEqual(check_workflow_deprecated_commands(self.root), [])
+
+    def test_ignore_skips_workflow(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    steps:\n      - run: echo \"::set-output name=x::y\"\n",
+        )
+        self.assertEqual(check_workflow_deprecated_commands(self.root, ignore=(".github/workflows/ci.yml",)), [])
+
+    def test_disable_and_run_all(self):
+        write(
+            self.root,
+            ".github/workflows/ci.yml",
+            "name: ci\njobs:\n  test:\n    steps:\n      - run: echo \"::set-output name=x::y\"\n",
+        )
+        checks = {finding.check for finding in run_all(self.root)}
+        self.assertIn("workflow-deprecated-commands", checks)
+        checks = {finding.check for finding in run_all(self.root, disabled=["workflow-deprecated-commands"])}
+        self.assertNotIn("workflow-deprecated-commands", checks)
 
 
 class WorkflowPathTests(RepoFixture):

@@ -1,5 +1,10 @@
 # Roadmap
 
+## 0.43.0（已完成）
+
+- [x] 新增 `workflow-deprecated-commands` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中非注释行出现 `::set-output`、`::save-state`、`::set-env`、`::add-path` 时报告 warning，精确到行号；支持 `ignore` 与 `disable`
+- [x] 新增 6 项检查测试（279 → 285），8 个本地仓库扫描保持 0 findings
+
 ## 0.42.0（已完成）
 
 - [x] 新增 `docs-index` 检查：根目录 `docs/` 下（含子目录）的每个 `.md` 文件未在 `README.md` 中提及（相对路径或文件名）时报 warning；缺 `docs/` 目录或 `README.md` 跳过；支持 `ignore` 与 `disable`

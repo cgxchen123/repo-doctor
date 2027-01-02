@@ -2,6 +2,13 @@
 
 本项目变更记录，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.43.0] - 2027-01-02
+
+### 新增
+
+- 新增 `workflow-deprecated-commands` 检查：`.github/workflows/` 下的 `*.yml` / `*.yaml` 中非注释行出现 `::set-output`、`::save-state`、`::set-env`、`::add-path` 时报告 warning，精确到行号；支持 `ignore` 与 `disable`
+- `tests/test_checks.py` 新增 6 项检查测试（279 → 285）
+
 ## [0.42.0] - 2027-01-02
 
 ### 新增

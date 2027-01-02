@@ -1,9 +1,9 @@
 # repo-doctor
 
-一个零依赖的仓库健康检查 CLI：用一条命令扫出 README 缺章节或标题、图片缺替代文本、docs/ 下的 Markdown 文件未在 README 提及、缺 LICENSE、package.json license 与 LICENSE 不一致、社区文件缺失、Markdown 本地链接失效、代码围栏未闭合、表格列数不一致、Markdown 标题跳级、疑似密钥泄露、合并冲突残留、文档数字过期、工作流未声明 permissions、工作流 action 使用可变分支、工作流 job 未设置超时、工作流 paths 过滤不匹配任何文件、package.json 缺 name/version/description/license/scripts 字段、package.json scripts 引用不存在的本地脚本和超大文件。
+一个零依赖的仓库健康检查 CLI：用一条命令扫出 README 缺章节或标题、图片缺替代文本、docs/ 下的 Markdown 文件未在 README 提及、缺 LICENSE、package.json license 与 LICENSE 不一致、社区文件缺失、Markdown 本地链接失效、代码围栏未闭合、表格列数不一致、Markdown 标题跳级、疑似密钥泄露、合并冲突残留、文档数字过期、工作流未声明 permissions、工作流 action 使用可变分支、工作流 job 未设置超时、工作流 paths 过滤不匹配任何文件、工作流使用已弃用命令（`::set-output`、`::save-state`、`::set-env`、`::add-path`）、package.json 缺 name/version/description/license/scripts 字段、package.json scripts 引用不存在的本地脚本和超大文件。
 
 - 纯 Python 标准库，`pip install` 或直接 `python -m repo_doctor` 都能跑
-- 23 类检查：必需文件、.gitignore 内容、许可证内容、许可证声明一致性、社区文件、README 章节、README 标题、README 图片替代文本、docs 索引、本地链接、Markdown 代码围栏、Markdown 表格列数、Markdown 标题层级、密钥模式、合并冲突、文档数字、工作流权限、工作流 action 引用、工作流 job 超时、工作流 paths 过滤、package.json 字段、package.json 脚本引用、大文件
+- 24 类检查：必需文件、.gitignore 内容、许可证内容、许可证声明一致性、社区文件、README 章节、README 标题、README 图片替代文本、docs 索引、本地链接、Markdown 代码围栏、Markdown 表格列数、Markdown 标题层级、密钥模式、合并冲突、文档数字、工作流权限、工作流 action 引用、工作流 job 超时、工作流 paths 过滤、工作流已弃用命令、package.json 字段、package.json 脚本引用、大文件
 - 输出文本、`--json` 或 `--format markdown` / `github` / `sarif` / `junit` / `html` 报告，可直接接进 CI 当门禁
 - 支持 `.repo-doctor.json` 或 `pyproject.toml` 的 `[tool.repo-doctor]` 配置忽略路径、关闭检查项与调整大文件阈值
 - 扫描时自动跳过 `.git`、`node_modules`、`__pycache__`、`dist`、`.pio` 等目录
@@ -67,8 +67,8 @@ repo-doctor [path ...] [--json] [--format text|json|markdown|github|sarif|junit|
 
 | 字段 | 说明 |
 | --- | --- |
-| `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `docs-index`、`local-links`、`markdown-fences`、`markdown-tables`、`markdown-headings`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`workflow-job-timeout`、`workflow-paths`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
-| `disable` | 要关闭的检查项列表，可选 `required-files`、`gitignore-content`、`license-content`、`license-mismatch`、`community-files`、`readme-sections`、`readme-title`、`readme-image-alt`、`docs-index`、`local-links`、`markdown-fences`、`markdown-tables`、`markdown-headings`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`workflow-job-timeout`、`workflow-paths`、`package-fields`、`package-scripts`、`large-files`；命令行的 `--disable` 会与该列表合并 |
+| `ignore` | 相对仓库根目录的路径模式列表，匹配的文件不参与 `docs-index`、`local-links`、`markdown-fences`、`markdown-tables`、`markdown-headings`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`workflow-job-timeout`、`workflow-paths`、`workflow-deprecated-commands`、`large-files` 检查；支持 `*` 通配与目录前缀（`vendor` 或 `docs/generated/**`） |
+| `disable` | 要关闭的检查项列表，可选 `required-files`、`gitignore-content`、`license-content`、`license-mismatch`、`community-files`、`readme-sections`、`readme-title`、`readme-image-alt`、`docs-index`、`local-links`、`markdown-fences`、`markdown-tables`、`markdown-headings`、`secrets`、`merge-conflicts`、`stale-counts`、`workflow-permissions`、`workflow-action-refs`、`workflow-job-timeout`、`workflow-paths`、`workflow-deprecated-commands`、`package-fields`、`package-scripts`、`large-files`；命令行的 `--disable` 会与该列表合并 |
 | `max_file_mb` | 大文件阈值（MiB），CLI 的 `--max-file-mb` 优先于该值 |
 | `fail_on` | 最低失败级别，可选 `error`、`warning`、`info`；CLI 的 `--fail-on` 优先于该值 |
 | `baseline` | 基线文件路径（相对仓库根目录），等价于命令行的 `--baseline`；CLI 的 `--baseline` 优先于该值；多路径时每个仓库读取各自的配置；文件不存在或格式错误返回 2 |
@@ -140,7 +140,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install repo-doctor
-        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.42.0.tar.gz
+        run: python -m pip install https://github.com/cgxchen123/repo-doctor/archive/refs/tags/v0.43.0.tar.gz
       - name: Repository health
         run: repo-doctor . --format github
 ```
@@ -211,6 +211,7 @@ repo-doctor . --format html --output repo-doctor-report.html
 | `workflow-action-refs` | warning | `.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `uses:` 引用可变分支（`@main`、`@master`、`@HEAD`、`@latest` 或 `@refs/heads/...`）或缺少 `@ref` 时报告，精确到行号；本地 action（`./...`）、`docker://` 与含 `${{` 表达式的引用跳过；建议固定到 tag 或 commit SHA |
 | `workflow-job-timeout` | warning | `.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `jobs:` 下的 job 没有设置 `timeout-minutes` 时报告，精确到 job 定义行号，提示 GitHub Actions 默认 360 分钟上限；注释行与步骤 `with:` 里的同名输入不算 |
 | `workflow-paths` | warning | `.github/workflows/` 下的 `*.yml` / `*.yaml` 中 `paths:` 与 `paths-ignore:` 列表里的 glob 模式在仓库中匹配不到任何文件时报告，精确到模式所在行号；支持 `**` 递归与 `**/` 零层目录、单引号/双引号与行尾注释；行内 `paths: [...]` 写法跳过 |
+| `workflow-deprecated-commands` | warning | `.github/workflows/` 下的 `*.yml` / `*.yaml` 中非注释行出现已弃用或已移除的工作流命令 `::set-output`、`::save-state`、`::set-env`、`::add-path` 时报告，精确到行号；建议改用 `$GITHUB_OUTPUT`、`$GITHUB_STATE`、`$GITHUB_ENV`、`$GITHUB_PATH`；支持 `ignore` 与 `disable` |
 | `package-fields` | error / warning | 根目录 `package.json` 缺字段时报告：`name`、`version` 缺失或为空报 error，`description`、`license` 缺失报 warning，`scripts` 缺失或为空对象报 warning；无 `package.json`、无效 JSON 或非对象跳过 |
 | `package-scripts` | warning | 根目录 `package.json` 的 `scripts` 中 `node` / `python` / `python3` / `bash` / `sh` / `bun` 命令引用的本地脚本文件不存在时报告；支持 `&&` / `||` / `;` 多命令，跳过 `--check` 等选项与 `-c` / `-e` / `-m` 内联代码或模块；无 `package.json`、无 `scripts` 或无效 JSON 跳过 |
 | `large-files` | warning | 单个文件超过 `--max-file-mb` 阈值 |
@@ -265,7 +266,7 @@ $ python -m repo_doctor . --format markdown
 
 ```text
 repo_doctor/
-  checks.py     # 二十三类检查、Finding 数据结构、汇总与报告格式化
+  checks.py     # 二十四类检查、Finding 数据结构、汇总与报告格式化
   config.py     # .repo-doctor.json 与 pyproject.toml 配置加载与校验
   cli.py        # argparse 命令行入口
   __main__.py   # python -m repo_doctor 入口
